@@ -1,0 +1,31 @@
+extends Screen
+
+func build() -> void:
+	Snd.music("menu")
+	bg("menu")
+	var top := panel(root, Rect2(930, 12, 330, 70), "#0f1840e0")
+	avatar(top, Vector2(260, 5), Game.s.cls, 60)
+	rlabel(top, Rect2(70, 4, 180, 32), Game.s.name, 21)
+	bar(top, Rect2(70, 40, 130, 16), Game.s.xp / float(Game.xp_need()), "#35c9ff")
+	rlabel(top, Rect2(190, 34, 62, 28), "م %d" % Game.s.lvl, 17, "#ffd77a")
+	var hit := Button.new(); hit.flat = true; hit.focus_mode = FOCUS_NONE
+	add_to(hit, Rect2(0, 0, 330, 70), top)
+	hit.pressed.connect(func(): Snd.sfx("click"); Nav.go("profile"))
+	coin_box()
+	icon_btn(root, Vector2(190, 12), "settings", "navy", Nav.go.bind("settings"), 48)
+	img(root, Rect2(520, 4, 250, 130), "art/logo.png")
+	var items := [["المهام والفعاليات", "calendar-days", "events", "purple"], ["الأصدقاء", "users", "friends", "blue"], ["الحقيبة", "backpack", "inventory", "green"], ["المتجر", "store", "store", "red"], ["الألعاب المصغرة", "gamepad-2", "minigames", "pink"]]
+	for i in items.size():
+		var it: Array = items[i]
+		var b := btn(root, Rect2(1010, 102 + i * 88, 250, 72), it[0], it[3], Nav.go.bind(it[2]), it[1], 23)
+		if it[2] == "friends" and not Game.s.requests.is_empty():
+			badge_dot(b, Vector2(-8, -8), Game.s.requests.size())
+	btn(root, Rect2(24, 424, 330, 92), "العب الآن", "gold", Nav.go.bind("world_map"), "swords", 38)
+	btn(root, Rect2(24, 340, 330, 68), "العب مع الأصدقاء", "blue", Nav.go.bind("lobby"), "users", 26)
+	btn(root, Rect2(24, 256, 330, 68), "العالم الاجتماعي", "green", Nav.go.bind("place", {"id": "plaza"}), "tent", 26)
+	btn(root, Rect2(24, 172, 330, 68), "القلوب والمواعيد", "pink", Nav.go.bind("love"), "heart", 26)
+	foot(img(root, Rect2(390, 142, 400, 460), "art/hero_full.png"))
+	foot(img(root, Rect2(620, 190, 330, 410), "art/sara_full.png"))
+
+func on_back() -> void:
+	dialog("الخروج", "هل تريد إغلاق اللعبة؟ تقدّمك محفوظ.", [["البقاء", "green", Callable()], ["خروج", "red", func(): Game.save(); get_tree().quit()]])
