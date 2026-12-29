@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');const fs=require('fs');const S=process.argv[2];
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const E={
+W:`<text x="128" y="190" font-size="190" font-weight="900" text-anchor="middle" font-family="sans-serif">W</text>`,'10':`<text x="128" y="200" font-size="190" font-weight="900" text-anchor="middle" font-family="sans-serif">10</text>`,
+heart:`<path d="M128 220C20 140 20 50 80 45c30-2 44 22 48 34 4-12 18-36 48-34 60 5 60 95-48 175z"/>`,star:`<path d="M128 20l32 72 78 8-58 53 16 78-68-40-68 40 16-78-58-53 78-8z"/>`,bolt:`<path d="M150 14L56 146h54L96 242l104-140h-58z"/>`,
+flame:`<path d="M128 14c10 50 70 70 70 140a70 76 0 0 1-140 0c0-34 20-48 26-78 16 12 22 24 24 40 18-26 26-60 20-102z"/>`,snow:`<g stroke="#fff" stroke-width="16" stroke-linecap="round">${[0,60,120].map(a=>`<g transform="rotate(${a} 128 128)"><path d="M128 24V232M128 60l-26-22M128 60l26-22M128 196l-26 22M128 196l26 22" fill="none"/></g>`).join('')}</g>`,
+lion:`<path d="M44 60l40 40 44-66 44 66 40-40-16 116H60z"/><rect x="60" y="188" width="136" height="24" rx="8"/>`};
+for(const k in E){await p.setContent(`<body style="margin:0;background:transparent"><svg width="256" height="256" fill="#fff">${E[k]}</svg>`);await p.screenshot({path:S+'/ch/hi/em_'+k+'.png',omitBackground:true,clip:{x:0,y:0,width:256,height:256}});}
+await p.setContent(`<body style="margin:0"><div style="width:256px;height:256px;background:repeating-linear-gradient(0deg,#d9a62a 0 32px,#23509c 32px 64px)"></div>`);await p.screenshot({path:S+'/ch/hi/t_stripes.png',clip:{x:0,y:0,width:256,height:256}});await b.close()})()

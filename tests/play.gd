@@ -139,7 +139,7 @@ func _economy() -> void:
 		if not Game.region_open(Game.region(a.region)): ok(false, "random play stays in open regions")
 	for id in Game.ITEMS:
 		var it: Dictionary = Game.ITEMS[id]
-		if it.cat == "outfit" and it.has("skin"): ok(ResourceLoader.exists("res://assets/outfits/o_%s.webp" % it.skin), "art: " + id)
+		if it.cat == "outfit" and it.has("skin"): ok(Cast.looks.has(it.skin), "3D outfit: " + id)
 		if it.cat == "weapon": ok(ResourceLoader.exists("res://assets/weapons/%s.webp" % id) and ResourceLoader.exists("res://assets/audio/%s.wav" % it.get("snd", "slash")), "art and sound: " + id)
 		if it.cat in ["duo", "love"]: ok(Duo.GAP.has(id), "dance: " + id)
 	var worst := 0.0

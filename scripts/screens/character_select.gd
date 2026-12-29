@@ -14,11 +14,7 @@ func build() -> void:
 		var r := Rect2(1010 - i * 196, 84 if on else 104, 180, 290 if on else 262)
 		var p := panel(root, r, "#141d49", "#ffc83a" if on else "#7d9bff", 18)
 		p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-		if id == "warrior":
-			img(p, Rect2(0, 0, r.size.x, r.size.y), "bg/castle.jpg", true)
-			img(p, Rect2(-20, 14, r.size.x + 40, r.size.y), "art/zayd.png", true)
-		else:
-			img(p, Rect2(-12, -8, r.size.x + 24, r.size.y + 16), "art/c_%s.png" % id, true)
+		img(p, Rect2(-12, -8, r.size.x + 24, r.size.y + 16), "art/c_%s.jpg" % id, true)
 		var st := ColorRect.new()
 		st.color = Color(0.05, 0.05, 0.2, 0.82)
 		add_to(st, Rect2(0, r.size.y - 48, r.size.x, 48), p)

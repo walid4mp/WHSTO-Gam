@@ -1675,10 +1675,10 @@ func _draw_dyn() -> void:
 				if not t.open:
 					D.draw_texture_rect(_glow, Rect2(t.x - 150, GY - 220, 300, 300), false, Color(1, 0.85, 0.4, 0.45))
 					var face: Texture2D = t.face
-					var fh := 64.0
+					var fh := 112.0
 					var fw := fh * face.get_width() / face.get_height()
 					var sx: float = sin(clock * 50) * 4 * t.get("shake", 0.0)
-					D.draw_texture_rect(face, Rect2(t.x - fw / 2 + sx, GY - 84 + sin(clock * 4) * 3, fw, fh), false)
+					D.draw_texture_rect(face, Rect2(t.x - fw / 2 + sx, GY - 128 + sin(clock * 4) * 3, fw, fh), false)
 					D.draw_texture_rect(_pr.cage, Rect2(t.x - 52 + sx, GY - 132, 104, 136), false)
 					D.draw_string_outline(get_theme_default_font(), Vector2(t.x - 90, GY - 146), "اضرب القفص!", HORIZONTAL_ALIGNMENT_CENTER, 180, 19, 7, Color("#17122e"))
 					D.draw_string(get_theme_default_font(), Vector2(t.x - 90, GY - 146), "اضرب القفص!", HORIZONTAL_ALIGNMENT_CENTER, 180, 19, Color("#ffd77a"))

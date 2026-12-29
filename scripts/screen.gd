@@ -402,11 +402,13 @@ class Avatar extends Control:
 		draw_circle(c, size.x / 2, ring)
 		draw_circle(c, size.x / 2 - 3, Color("#2b3f8c"))
 		draw_circle(c + Vector2(0, size.y * 0.08), size.x / 2 - 8, Color("#4a68d0"))
-		var h := size.y * 0.84
-		var w := h * tex.get_width() / float(tex.get_height())
-		if w > size.x * 0.92:
-			w = size.x * 0.92; h = w * tex.get_height() / float(tex.get_width())
-		draw_texture_rect(tex, Rect2(c.x - w / 2, size.y * 0.94 - h, w, h), false)
+		var pts := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for i in 40:
+			var d := Vector2.from_angle(TAU * i / 40.0)
+			pts.append(c + d * (size.x / 2 - 3))
+			uv.append(Vector2(0.5, 0.45) + d * 0.40)
+		draw_colored_polygon(pts, Color.WHITE, uv, tex)
 
 class Bar extends Control:
 	var v := 1.0:

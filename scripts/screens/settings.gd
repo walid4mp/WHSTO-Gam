@@ -21,6 +21,7 @@ func build() -> void:
 			for i in 2:
 				var f: int = [60, 30][i]
 				btn(p, Rect2(640 - i * 230, 130, 210, 66), "%d إطاراً" % f, "gold" if int(st.fps) == f else "navy", func(): st.fps = f; Game.apply_settings(); Game.save(); rebuild(), "", 23)
+			_opt(p, 240, "شخصيات خفيفة", "تقلل دقة الشخصيات وتبسّطها للهواتف الضعيفة", st.get("low3d", false), func(v): st.low3d = v)
 		2:
 			_opt(p, 24, "استقبال طلبات الصداقة", "السماح للشخصيات بإرسال طلبات", st.requests, func(v): st.requests = v; if not v: Game.s.requests.clear())
 			if Game.is_adult():
@@ -58,7 +59,7 @@ func build() -> void:
 		5:
 			img(p, Rect2(300, 10, 320, 180), "art/logo.png")
 			label(p, Rect2(40, 200, 840, 40), "WHSTO Adventure  %s" % ProjectSettings.get_setting("application/config/version"), 24)
-			label(p, Rect2(40, 250, 840, 150), "نسخة تجريبية تعمل دون إنترنت (الإعلانات الاختيارية وحدها تحتاجه)." + (" الإعلانات في هذه النسخة تجريبية من Google ولا تحقق أي دخل." if Ads.test else "") + " كل الشخصيات التي تكلمها أو تلعب معها شخصيات داخل اللعبة وعمرها فوق 20 سنة.\nالخط: Baloo Bhaijaan 2 (OFL). الأيقونات: Lucide (ISC). المحرك: Godot (MIT). الإعلانات: Google Mobile Ads.", 18, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
+			label(p, Rect2(40, 250, 840, 150), "نسخة تجريبية تعمل دون إنترنت (الإعلانات الاختيارية وحدها تحتاجه)." + (" الإعلانات في هذه النسخة تجريبية من Google ولا تحقق أي دخل." if Ads.test else "") + " كل الشخصيات التي تكلمها أو تلعب معها شخصيات داخل اللعبة وعمرها فوق 20 سنة.\nالخط: Baloo Bhaijaan 2 (OFL). الأيقونات: Lucide (ISC). المحرك: Godot (MIT). أجسام الشخصيات: MakeHuman (CC0). الإعلانات: Google Mobile Ads.", 18, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
 
 func _opt(p: Node, y: float, t: String, d: String, on: bool, cb: Callable) -> void:
 	rlabel(p, Rect2(200, y, 690, 38), t, 23)

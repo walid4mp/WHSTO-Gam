@@ -2,7 +2,7 @@ class_name Duo
 extends RefCounted
 ## Dances for two. Friend dances start with x_, dances for a couple start with l_.
 
-const GAP := {"x_five": 74.0, "x_mirror": 104.0, "x_train": 58.0, "x_spin": 62.0, "x_bump": 66.0, "l_hands": 58.0, "l_hug": 45.0, "l_kiss": 50.0, "l_waltz": 50.0}
+const GAP := {"x_five": 74.0, "x_mirror": 104.0, "x_train": 58.0, "x_spin": 62.0, "x_bump": 66.0, "l_hands": 58.0, "l_hug": 45.0, "l_kiss": 50.0, "l_waltz": 60.0}
 
 ## Places both dancers around the point c for the moment t.
 static func pose(a: Actor, b: Actor, kind: String, c: Vector2, sc: float, t: float) -> void:
@@ -27,10 +27,10 @@ static func pose(a: Actor, b: Actor, kind: String, c: Vector2, sc: float, t: flo
 		"x_spin", "l_waltz":
 			var q := t * (3.4 if kind == "x_spin" else 1.3)
 			var k := cos(q)
-			if absf(k) < 0.3: k = 0.3 * (1.0 if k >= 0 else -1.0)
+			if absf(k) < 0.7: k = 0.7 * (1.0 if k >= 0 else -1.0)
 			x = sin(t * 0.5) * (60.0 if kind == "l_waltz" else 0.0) * sc
-			a.position = c + Vector2(x - g / 2 * k, sin(q) * 7 * sc)
-			b.position = c + Vector2(x + g / 2 * k, -sin(q) * 7 * sc)
+			a.position = c + Vector2(x - g / 2 * k, sin(q) * 3 * sc)
+			b.position = c + Vector2(x + g / 2 * k, -sin(q) * 3 * sc)
 			a.face = 1 if k > 0 else -1
 			b.face = -a.face
 			return
