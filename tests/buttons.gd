@@ -13,6 +13,7 @@ func _ready() -> void:
 	var jobs := [["login", {}], ["character_select", {}], ["main_menu", {}], ["world_map", {}], ["lobby", {}], ["friends", {}], ["chat", {"id": "sara"}], ["chat", {"id": "group"}], ["love", {}], ["love", {"p": 1}], ["store", {}], ["inventory", {}], ["profile", {}], ["settings", {}], ["events", {}], ["minigames", {}], ["place", {"id": "plaza"}], ["place", {"id": "house"}], ["date", {"id": "garden", "p": 1}], ["adventure", {"region": "forest", "stage": 1}]]
 	jobs += [["world_map", {"tab": 1}], ["world_map", {"tab": 2}], ["store", {"tab": 1}], ["store", {"tab": 2}], ["store", {"tab": 4}], ["adventure", {"region": "city", "war": true}]]
 	jobs += [["store", {"tab": 3}], ["wheel", {}], ["missions", {}], ["gems", {}], ["random", {}], ["room", {}], ["place", {"id": "party"}], ["store", {"tab": 4, "p": 1}]]
+	jobs += [["world_map", {"page": 1}], ["quests", {}], ["gift", {}], ["gems", {"ad": 1}], ["wheel", {"ad": 0}], ["adventure", {"region": "space", "stage": 1}]]
 	# Optional: "-- part parts" runs one share of the screens.
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 1:
@@ -24,6 +25,8 @@ func _ready() -> void:
 		var i := 0
 		while true:
 			_reset(j[1].has("p"))
+			Ads.fake = j[1].get("ad", -1)
+			if Ads.fake >= 0: Game.s.wheel.day = Game.today()
 			var sc := await _open(j[0], j[1])
 			var b := _buttons(sc)
 			if i >= b.size(): break

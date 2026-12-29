@@ -26,7 +26,7 @@ function biped(g, o, f) {
   const f1 = walk ? [s * 15, -Math.max(0, c) * 9] : [f == 7 ? 20 : 10, 0], f2 = walk ? [-s * 15, -Math.max(0, -c) * 9] : [f == 7 ? -20 : -12, 0];
   const w = o.lw || 11, sk = o.skin, lc = o.thin ? sk : (o.pants || o.cloth);
   const h1 = f == 6 ? [nx - 18, ny - 22] : f == 7 ? [nx + 40, ny + 26] : [nx + 24 + s * 3, ny + 26 + c * 2], h2 = f == 6 ? [nx + 14, ny + 14] : f == 7 ? [nx - 20, ny + 20] : [nx - 14 - s * 9 + (o.reach ? 44 : 0), ny + 30 - (o.reach ? 22 : 0)];
-  const ang = f == 6 ? -2.2 : f == 7 ? .5 : (o.tool == 'bow' || o.tool == 'gun') ? 0 : -1; const aim = o.tool == 'bow' || o.tool == 'gun'; if (aim) { h1[0] = nx + (f == 6 ? 22 : 30); h1[1] = ny + 12; }
+  const ang = f == 6 ? -2.2 : f == 7 ? .5 : (['bow', 'gun', 'musket', 'ray'].includes(o.tool)) ? 0 : -1; const aim = ['bow', 'gun', 'musket', 'ray'].includes(o.tool); if (aim) { h1[0] = nx + (f == 6 ? 22 : 30); h1[1] = ny + 12; }
   if (o.cape) { g.beginPath(); g.moveTo(nx - 4, ny); g.quadraticCurveTo(nx - 34, ny + 30, nx - 36 - s * 5, -8); g.lineTo(nx - 6, -12); g.closePath(); ink(g, lin(g, 0, ny, 0, 0, [dark(o.cape, .3), o.cape]), 2.2); }
   bone2(g, nx - B * .6, ny + 8, h2[0], h2[1], w * .85, dark(o.thin || o.bare ? sk : o.cloth, .25), -6); ell(g, h2[0], h2[1], w * .6, w * .6); ink(g, dark(sk, .15), 2);
   const foot = (q, k) => { bone2(g, (k ? 6 : -6), hipY, q[0], q[1] - 6, w, k ? lc : dark(lc, .25), 5); g.beginPath(); g.ellipse(q[0] + 4, q[1] - 4, w * .95, 5.6, 0, 0, 7); ink(g, k ? (o.boot || sk) : dark(o.boot || sk, .25), 2); }; foot(f2, 0); foot(f1, 1);

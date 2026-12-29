@@ -2,6 +2,7 @@ extends Screen
 
 func build() -> void:
 	Snd.music("menu")
+	Ads.start()
 	bg("menu")
 	var top := panel(root, Rect2(930, 12, 330, 70), "#0f1840e0")
 	avatar(top, Vector2(260, 5), Game.s.cls, 60)
@@ -24,12 +25,14 @@ func build() -> void:
 	btn(root, Rect2(24, 366, 330, 86), "حرب الوحوش", "red", Nav.go.bind("world_map", {"tab": 1}), "swords", 34)
 	btn(root, Rect2(192, 292, 162, 62), "لعب عشوائي", "purple", Nav.go.bind("random"), "", 21)
 	btn(root, Rect2(24, 292, 162, 62), "مع الأصدقاء", "blue", Nav.go.bind("lobby"), "", 21)
-	var quick := [["ferris-wheel", "الحظ", "wheel", "red"], ["list-checks", "المهام", "missions", "gold"], ["gem", "الجواهر", "gems", "blue"], ["radio-tower", "صوت", "room", "green"]]
-	for i in 4:
+	var quick := [["ferris-wheel", "الحظ", "wheel", "red"], ["list-checks", "المهام", "missions", "gold"], ["messages-square", "طلبات", "quests", "pink"], ["gift", "هدية", "gift", "green"], ["gem", "جواهر", "gems", "blue"], ["radio-tower", "صوت", "room", "purple"]]
+	for i in quick.size():
 		var q: Array = quick[i]
-		var qb := icon_btn(root, Vector2(290 - i * 88, 62), q[0], q[3], Nav.go.bind(q[2]), 54)
-		label(root, Rect2(277 - i * 88, 114, 80, 26), q[1], 16)
+		var qb := icon_btn(root, Vector2(312 - i * 58, 64), q[0], q[3], Nav.go.bind(q[2]), 50)
+		label(root, Rect2(306 - i * 58, 113, 62, 26), q[1], 15)
 		if q[2] == "missions" and Game.ready_count() > 0: badge_dot(qb, Vector2(-6, -6), Game.ready_count())
+		if q[2] == "gift" and Game.gift_ready(): badge_dot(qb, Vector2(-6, -6), 1)
+		if q[2] == "quests" and Game.contracts_ready() > 0: badge_dot(qb, Vector2(-6, -6), Game.contracts_ready())
 		if q[2] == "wheel" and Game.free_spin(): badge_dot(qb, Vector2(-6, -6), 1)
 	btn(root, Rect2(24, 218, 330, 62), "العالم الاجتماعي", "green", Nav.go.bind("place", {"id": "plaza"}), "tent", 24)
 	btn(root, Rect2(24, 144, 330, 62), "القلوب والمواعيد", "pink", Nav.go.bind("love"), "heart", 24)

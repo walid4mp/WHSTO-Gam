@@ -4,7 +4,7 @@ config_version=5
 
 config/name="WHSTO Adventure"
 config/description="لعبة مغامرات وصداقة ثنائية الأبعاد"
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/quit_on_go_back=false
@@ -20,6 +20,7 @@ Snd="*res://autoload/snd.gd"
 Nav="*res://autoload/nav.gd"
 Mic="*res://autoload/mic.gd"
 Net="*res://autoload/net.gd"
+Ads="*res://autoload/ads.gd"
 
 [audio]
 

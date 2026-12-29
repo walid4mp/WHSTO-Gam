@@ -29,6 +29,9 @@ func build() -> void:
 				rlabel(p, Rect2(200, 134, 690, 34), "نظام القلوب والمواعيد", 23, "#8f9ac4")
 				rlabel(p, Rect2(200, 168, 690, 30), "غير متاح: يحتاج حساباً لعمر 18 سنة أو أكثر", 17, "#cdd6ff")
 				img_icon(p, Rect2(60, 140, 48, 48), "lock", "#8f9ac4")
+			rlabel(p, Rect2(200, 336, 690, 38), "الإعلانات", 23)
+			rlabel(p, Rect2(200, 374, 690, 80), "تعرضها Google، وقد تجمع معرّف الإعلانات وبيانات عن الجهاز. لا نرسل لها اسمك أو رسائلك أو صوتك." + ("" if Game.is_adult() else " حسابك يحصل على إعلانات مناسبة للعمر وغير مخصصة."), 17, "#cdd6ff", true)
+			if Ads.privacy_needed(): btn(p, Rect2(24, 350, 160, 56), "خيارات الإعلانات", "blue", Ads.privacy, "", 17)
 			_opt(p, 232, "تصفية الرسائل", "تمنع الإساءة وأرقام الهواتف والروابط", st.filter, func(v): st.filter = v)
 		3:
 			label(p, Rect2(480, 12, 420, 36), "قائمة الحظر", 23, "#ffd77a")
@@ -48,14 +51,14 @@ func build() -> void:
 			if Game.s.reports.is_empty(): label(p, Rect2(24, 90, 432, 50), "لا بلاغات", 19, "#cdd6ff")
 		4:
 			rlabel(p, Rect2(200, 30, 690, 40), "الاسم: %s" % Game.s.name, 24)
-			rlabel(p, Rect2(60, 74, 830, 60), "كل بياناتك محفوظة على هذا الهاتف فقط، ولا تُرسل إلى أي خادم. في غرفة الواي فاي يصل صوتك واسمك المستعار مباشرة إلى من في الغرفة فقط.", 18, "#cdd6ff", true)
+			rlabel(p, Rect2(60, 74, 830, 60), "تقدمك وصورك ورسائلك محفوظة على هذا الهاتف فقط. في غرفة الواي فاي يصل صوتك واسمك المستعار مباشرة إلى من في الغرفة فقط.", 18, "#cdd6ff", true)
 			btn(p, Rect2(580, 160, 310, 62), "حفظ الآن", "green", func(): Game.save(); toast("تم الحفظ", "check"), "check", 22)
 			btn(p, Rect2(580, 320, 310, 62), "حذف التسجيلات الصوتية", "navy", func(): Mic.wipe(); toast("حُذفت كل التسجيلات", "check"), "mic-off", 20)
 			btn(p, Rect2(580, 240, 310, 62), "حذف كل بياناتي", "red", func(): dialog("حذف البيانات", "سيُحذف تقدمك وصورك وتسجيلاتك نهائياً ولا يمكن التراجع.", [["إلغاء", "green", Callable()], ["حذف نهائي", "red", func(): Game.wipe(); Nav._stack.clear(); Nav.go("splash", {}, false)]]), "trash-2", 22)
 		5:
 			img(p, Rect2(300, 10, 320, 180), "art/logo.png")
 			label(p, Rect2(40, 200, 840, 40), "WHSTO Adventure  %s" % ProjectSettings.get_setting("application/config/version"), 24)
-			label(p, Rect2(40, 250, 840, 150), "نسخة تجريبية تعمل دون إنترنت. كل الشخصيات التي تكلمها أو تلعب معها شخصيات داخل اللعبة وعمرها فوق 20 سنة.\nالخط: Baloo Bhaijaan 2 (OFL). الأيقونات: Lucide (ISC). المحرك: Godot (MIT).", 18, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
+			label(p, Rect2(40, 250, 840, 150), "نسخة تجريبية تعمل دون إنترنت (الإعلانات الاختيارية وحدها تحتاجه)." + (" الإعلانات في هذه النسخة تجريبية من Google ولا تحقق أي دخل." if Ads.test else "") + " كل الشخصيات التي تكلمها أو تلعب معها شخصيات داخل اللعبة وعمرها فوق 20 سنة.\nالخط: Baloo Bhaijaan 2 (OFL). الأيقونات: Lucide (ISC). المحرك: Godot (MIT). الإعلانات: Google Mobile Ads.", 18, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
 
 func _opt(p: Node, y: float, t: String, d: String, on: bool, cb: Callable) -> void:
 	rlabel(p, Rect2(200, y, 690, 38), t, 23)

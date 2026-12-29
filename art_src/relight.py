@@ -74,7 +74,7 @@ def one(f, out):
     if k == 'o_':
         armor = any(x in n for x in ('ice', 'king', 'knight', 'gold', 'robot', 'royal', 'galaxy', 'samurai', 'titan', 'mecha', 'racer', 'dragon', 'demon', 'fire', 'viking', 'pharaoh', 'phoenix'))
         save(f'{out}/outfits/{n}.webp', light(rgb + 14 * (1 - rgb / 255), a, 20, .1 if armor else .2, .7 if armor else .16, s, near_ink=30, ink_keep=.6), a, 95)
-    elif k == 'p_': save(f'{out}/props/{n}.webp', light(rgb, a, 16, .7 if n[2:] in ('boulder', 'stal', 'pillar', 'crate', 'portal', 'chest') else .1, .5, s), a, 95)
+    elif k == 'p_': save(f'{out}/props/{n}.webp', light(rgb, a, 16, .7 if n[2:] in ('boulder', 'stal', 'pillar', 'crate', 'portal', 'chest', 'idol', 'cart', 'ore', 'cage') else .1, .5, s), a, 95)
     elif k == 'w_': save(f'{out}/weapons/{n}.webp', light(rgb, a, 11, .08, .85, s, 1.), a, 95)
     elif k in ('m_', 'b_'): u = i.shape[1] / 640; save(f'{out}/mobs/{n}.webp', light(rgb, a, 7 * u * 1.25, .6, .28, s, .28 * u + .3), a, 92)
     else:

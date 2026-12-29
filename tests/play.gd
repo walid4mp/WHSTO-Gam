@@ -1,7 +1,7 @@
 extends Node
 ## Rule checks plus a bot that plays every stage, the boss and the minigames.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/play.tscn [-- class first last level]
-## first and last are region numbers 0..9, so the run can be split; "war" as first plays the war mode.
+## first and last are region numbers 0..15, so the run can be split; "war" as first plays the war mode.
 
 var fails := 0
 
@@ -18,13 +18,16 @@ func _ready() -> void:
 	for p in [Game.PATH]:
 		if FileAccess.file_exists(p): keep[p] = FileAccess.get_file_as_string(p)
 	if OS.get_cmdline_user_args().size() < 2:
-		_rules()
+		await _rules()
 		await _mic()
 	var a := OS.get_cmdline_user_args()
 	Game.s = Game._fresh()
 	Game.s.name = "اختبار"; Game.s.birth = 1995
 	Game.s.cls = a[0] if a.size() > 0 else "warrior"
 	Game.s.friends = {"khaled": 20}; Game.s.party = ["khaled"]
+	# Open requests, so roads also hold cages (odd classes) or things to gather (the others).
+	var far: Array = [3, 3, 4, 4, 0] if Game.s.cls in ["mage", "archer"] else [2, 4, 3, 1, 4]
+	for i in 5: Game.s.contracts[["sara", "khaled", "zaki", "reem", "nini"][i]] = {"i": far[i], "n": 0}
 	if a.size() > 3: Game.s.lvl = int(a[3])
 	if a.size() > 1 and a[1] == "loop":
 		await _loop()
@@ -32,15 +35,16 @@ func _ready() -> void:
 		await _war(a[2])
 	else:
 		var lo := int(a[1]) if a.size() > 1 else 0
-		var hi := int(a[2]) if a.size() > 2 else 9
+		var hi := int(a[2]) if a.size() > 2 else Game.REGIONS.size() - 1
 		for q in range(lo, hi + 1):
 			var id: String = Game.REGIONS[q].id
 			for st in ([1] if id == "fortress" else [1, 2, 3]): await _stage(id, st)
-		if hi == 9: ok(Game.s.achv.has("boss"), "boss achievement")
+		if lo <= 9 and hi >= 9: ok(Game.s.achv.has("boss"), "boss achievement")
 	if a.size() < 2:
 		for g in ["race", "dance", "jump", "pie"]: await _mini(g)
 	for p in keep:
 		var f := FileAccess.open(p, FileAccess.WRITE); f.store_string(keep[p])
+	print("  rescued %d, gathered %d, side goals %d, traps passed %d" % [Game.s.stats.rescue, Game.s.stats.gather, Game.goals_done(), Game.s.stats.trap])
 	print("FAILS ", fails)
 	get_tree().quit(fails)
 
@@ -91,6 +95,8 @@ func _rules() -> void:
 	Game.s = Game._fresh()
 	ok(Game.daily().size() == 5, "five daily tasks")
 	_economy()
+	_quests()
+	await _ads()
 
 func _economy() -> void:
 	Game.s = Game._fresh()
@@ -141,6 +147,86 @@ func _economy() -> void:
 		var v := i / 100.0 - 1.0
 		worst = maxf(worst, absf(Mic.expand(Mic.squeeze(v)) - v))
 	ok(worst < 0.03, "voice packing keeps the signal, error %.3f" % worst)
+
+## Side goals, requests, weekly missions and daily gifts.
+func _quests() -> void:
+	Game.s = Game._fresh()
+	Game.s.name = "اختبار"
+	var kinds := {}
+	for g in Game.REGIONS:
+		for st in ([1] if g.id == "fortress" else [1, 2, 3]):
+			var a := Quests.goals(g.id, st)
+			if a.size() != 3 or a != Quests.goals(g.id, st) or a[0][0] == a[1][0] or a[1][0] == a[2][0] or a[0][0] == a[2][0]: ok(false, "three fixed goals: %s%d" % [g.id, st])
+			for q in a: kinds[q[0]] = Quests.goal_text(q)
+	ok(kinds.size() == 9, "all goal kinds are used: %d" % kinds.size())
+	var c: int = Game.s.coins
+	Game.s.gems = 10
+	ok(Game.finish_goals("forest1", [true, false, true]) == 2 and Game.s.gems == 14 and Game.s.coins == c, "goals pay gems once")
+	ok(Game.finish_goals("forest1", [true, true, false]) == 1 and Game.s.coins == c + 200 and Game.s.gems == 16, "the last goal adds gold")
+	ok(Game.finish_goals("forest1", [true, true, true]) == 0 and Game.s.gems == 16 and Game.goals_done() == 3, "no second payment")
+	ok(not Game.claim_contract("sara"), "an open request cannot be claimed")
+	ok(not Game.contract_hit("gather", "herb", "desert"), "wrong place does not count")
+	for i in 4: Game.contract_hit("gather", "herb", "forest")
+	ok(Game.contract("sara").ready and Game.claim_contract("sara") and not Game.claim_contract("sara") and Game.contract("sara").i == 1, "a request pays once and opens the next")
+	Game.contract_hit("war", "", "city", 3)
+	Game.s.contracts.zaki = {"i": 2, "n": 0}
+	Game.contract_hit("war", "", "city", 3); Game.contract_hit("war", "", "city", 2)
+	ok(Game.contract("zaki").n == 3, "waves keep the best, not the sum")
+	Game.s.contracts.sara = {"i": 2, "n": 0}; Game.block("reem")
+	ok(Game.contract("reem").is_empty() and Game.contract("sara").i == 3, "a blocked character neither asks nor appears")
+	for w in Quests.CHAIN:
+		for q in Quests.CHAIN[w]:
+			var fine: bool = Quests.goal_line(q) != ""
+			if q[0] == "hunt": fine = Quests.MOB_NAME.has(q[1]) and Game.REGIONS.any(func(r): return r.mobs.has(q[1]))
+			if q[0] == "gather": fine = Quests.ITEM.has(q[1]) and ResourceLoader.exists("res://assets/props/p_%s.webp" % q[1])
+			if q[0] == "rescue": fine = Game.NPC.has(q[1]) and q[1] != w
+			if not fine: ok(false, "request: %s %s" % [w, q])
+	ok(Game.week().size() == 5 and Game.week() == Game.week(), "five weekly missions")
+	var k: String = Game.week()[0]
+	ok(not Game.claim_week(k), "weekly mission is not free")
+	Game.task(k, Game.WEEK[k][1])
+	ok(Game.claim_week(k) and not Game.claim_week(k), "weekly mission pays once")
+	ok(Game.take_gift() == ["coin", 100] and Game.take_gift().is_empty(), "one gift a day")
+	Game.s.gift.day = "2020-01-01"
+	ok(Game.take_gift() == ["gem", 3], "a missed day keeps the place")
+	for g in Game.REGIONS:
+		for f in ["sky", "far", "mid", "gnd"]: if not ResourceLoader.exists("res://assets/stage/%s_%s.webp" % [f, g.id]): ok(false, "art of " + g.id)
+		for m in [["amb_" + g.id, "ogg"], [g.get("music", "battle"), "ogg"]]: if not ResourceLoader.exists("res://assets/audio/%s.%s" % m): ok(false, "sound %s" % [m])
+
+func _ads() -> void:
+	Game.s = Game._fresh()
+	Game.s.birth = 1995
+	ok(not Ads.can("gold") and not await Ads.watch("gold"), "no ad, no reward")
+	var c: int = Game.s.coins
+	Ads.fake = 0
+	ok(not await Ads.watch("gold") and Game.s.coins == c and Ads.left("gold") == 5, "closing early gives nothing")
+	Ads.fake = 1
+	var n := 0
+	for i in 9: if await Ads.watch("gold"): n += 1
+	ok(n == 5 and Game.s.coins == c + 750, "the daily cap holds")
+	Game.s.coins = 0; Game.s.wheel.day = Game.today()
+	ok(Game.spin("gold").is_empty() and not Game.spin("gold", 0.0, true).is_empty(), "an ad spin costs nothing")
+	Ads.fake = -1
+	Ads._rounds = 99; Ads._last = -9999.0
+	ok(not Ads.due(), "beginners see no full-screen ad")
+	Game.s.lvl = 5; ok(Ads.due(), "an adult after four rounds may")
+	Game.s.birth = int(Time.get_date_dict_from_system().year) - 14
+	ok(not Ads.due(), "minors never")
+	Ads._rounds = 0
+	Game.s.birth = 1995
+	for k in ["double", "revive"]: ok(Ads.left(k) == 6, "offer is fresh: " + k)
+	Ads.fake = 1
+	var g = await _open("adventure", {"region": "forest", "stage": 1})
+	g.hp = 0.0; g._lose()
+	await get_tree().create_timer(1.6).timeout
+	var press := func(txt): for b in g.find_children("*", "Button", true, false): if b.text == txt: b.pressed.emit(); return true; return false
+	ok(press.call("شاهد وأكمل"), "a second chance is offered")
+	for i in 20: await get_tree().process_frame
+	ok(not g.over and g.hp == g.mhp and Ads.left("revive") == 5, "the player stands up again")
+	g.hp = 0.0; g._lose()
+	await get_tree().create_timer(1.6).timeout
+	ok(not press.call("شاهد وأكمل") and Ads.left("revive") == 5, "only one second chance in a round")
+	Ads.fake = -1
 
 ## Feeds a sound file through the same path as the microphone.
 func _mic() -> void:

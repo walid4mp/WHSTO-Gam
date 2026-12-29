@@ -23,10 +23,31 @@ func build() -> void:
 	rlabel(e, Rect2(150, 160, 424, 40), "1000 ذهب مقابل 5 جواهر  (بقي اليوم %d)" % Game.swaps_left(), 21)
 	btn(e, Rect2(330, 204, 244, 50), "حوّل إلى جواهر", "blue", func(): _done(Game.swap_coins(), "تحتاج 1000 ذهب، والحد مرتان في اليوم"), "gem", 20)
 	img(e, Rect2(20, 150, 120, 104), "props/p_chest.webp")
-	var s := panel(root, Rect2(30, 358, 594, 200), "#2a1658f0", "#a77bff")
-	label(s, Rect2(0, 6, 594, 38), "شحن الجواهر", 24, "#ffd77a")
-	label(s, Rect2(24, 44, 546, 90), "الشحن بمال حقيقي غير مفعّل بعد: يحتاج نشر اللعبة في متجر Google Play وربط الدفع الرسمي. لن تطلب منك هذه النسخة أي دفع.", 18, "#ffffff", HORIZONTAL_ALIGNMENT_CENTER, true)
-	btn(s, Rect2(177, 138, 240, 50), "اربح مجاناً", "green", Nav.go.bind("missions"), "list-checks", 20)
+	var a := panel(root, Rect2(30, 352, 594, 112), "#143a3cf0", "#5cffc0")
+	label(a, Rect2(0, 2, 594, 32), "شاهد إعلاناً واربح (اختياري)", 21, "#ffd77a")
+	for i in 2:
+		var k: String = ["gold", "gem"][i]
+		var on := Ads.can(k)
+		btn(a, Rect2(304 - i * 288, 38, 274, 44), Ads.OFFERS[k][1], ["gold", "blue"][i] if on else "gray", _ad.bind(k), "play", 20)
+		label(a, Rect2(304 - i * 288, 83, 274, 26), "بقي اليوم %d" % Ads.left(k) if on or Ads.left(k) == 0 else "لا يوجد إعلان جاهز الآن", 15, "#cdd6ff")
+	if not Ads.changed.is_connected(_ads_changed): Ads.changed.connect(_ads_changed)
+	var s := panel(root, Rect2(30, 472, 594, 88), "#2a1658f0", "#a77bff")
+	label(s, Rect2(16, 2, 562, 82), "شحن الجواهر بمال حقيقي غير مفعّل بعد: يحتاج نشر اللعبة في Google Play. لن تطلب منك هذه النسخة أي دفع.", 17, "#ffffff", HORIZONTAL_ALIGNMENT_CENTER, true)
+
+func _ads_changed() -> void:
+	if is_inside_tree() and not Nav._busy: rebuild()
+
+func _ad(k: String) -> void:
+	if Ads.left(k) == 0:
+		toast("وصلت إلى حد اليوم. عد غداً", "info")
+	elif not Ads.can(k):
+		toast("لا يوجد إعلان جاهز. تأكد من الإنترنت وحاول بعد قليل", "info")
+	elif await Ads.watch(k):
+		if not is_inside_tree(): return
+		Snd.sfx("jackpot")
+		burst(Vector2(330, 400))
+		toast("ربحت %s" % Ads.OFFERS[k][1], "check")
+	elif is_inside_tree(): toast("لم يكتمل الإعلان فلم تُحسب المكافأة", "info")
 
 func _done(ok: bool, why: String) -> void:
 	if not ok:

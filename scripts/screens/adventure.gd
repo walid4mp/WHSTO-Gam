@@ -14,18 +14,30 @@ const MOB := {
 	"skeleton": {"ai": "shoot", "hp": 38, "dmg": 10, "spd": 78, "shot": "arrow", "w": 50, "h": 108, "tint": "#ece4d0"}, "robot": {"ai": "shoot", "hp": 72, "dmg": 13, "spd": 70, "shot": "plasma", "w": 58, "h": 112, "heavy": true, "tint": "#9aa8c8"},
 	"bat": {"ai": "fly", "hp": 24, "dmg": 8, "w": 62, "h": 54, "tint": "#8f5ce0"}, "ghost": {"ai": "fly", "hp": 38, "dmg": 10, "w": 54, "h": 74, "tint": "#b8e8ff"},
 	"imp": {"ai": "gunfly", "hp": 38, "dmg": 11, "shot": "fire", "w": 56, "h": 66, "tint": "#e84a3a"}, "drone": {"ai": "gunfly", "hp": 44, "dmg": 12, "shot": "laser", "w": 66, "h": 48, "tint": "#9aa8c8"},
+	"monkey": {"ai": "walk", "hp": 46, "dmg": 11, "spd": 165, "reach": 84, "w": 52, "h": 84, "tint": "#a86a3a"}, "plant": {"ai": "shoot", "hp": 54, "dmg": 12, "spd": 0, "shot": "venom", "w": 56, "h": 106, "tint": "#e0406e"},
+	"parrot": {"ai": "fly", "hp": 36, "dmg": 11, "w": 62, "h": 56, "tint": "#f0483a"}, "crab": {"ai": "walk", "hp": 66, "dmg": 13, "spd": 112, "reach": 92, "w": 92, "h": 58, "tint": "#f0583a"},
+	"piranha": {"ai": "fly", "hp": 38, "dmg": 11, "w": 70, "h": 50, "tint": "#4ab8e8"}, "jelly": {"ai": "gunfly", "hp": 46, "dmg": 11, "shot": "plasma", "w": 60, "h": 84, "tint": "#e07af0"},
+	"pirate": {"ai": "walk", "hp": 62, "dmg": 13, "spd": 135, "reach": 98, "w": 52, "h": 104, "tint": "#d8322f"}, "gunner": {"ai": "shoot", "hp": 58, "dmg": 13, "spd": 70, "shot": "arrow", "w": 54, "h": 104, "tint": "#2f7a6a"},
+	"ginger": {"ai": "walk", "hp": 56, "dmg": 12, "spd": 130, "reach": 92, "w": 52, "h": 88, "tint": "#d8904a"}, "lolly": {"ai": "shoot", "hp": 48, "dmg": 12, "spd": 80, "shot": "plasma", "w": 50, "h": 104, "tint": "#ff4a7a"},
+	"cupcake": {"ai": "gunfly", "hp": 50, "dmg": 12, "shot": "orb", "w": 56, "h": 74, "tint": "#ff9ad0"}, "mole": {"ai": "walk", "hp": 70, "dmg": 14, "spd": 112, "reach": 100, "w": 58, "h": 88, "tint": "#8a6a5a"},
+	"rocky": {"ai": "walk", "hp": 112, "dmg": 18, "spd": 80, "reach": 96, "w": 80, "h": 108, "heavy": true, "tint": "#9a7a5c"}, "alien": {"ai": "shoot", "hp": 52, "dmg": 11, "spd": 90, "shot": "laser", "w": 48, "h": 106, "tint": "#6ad87a"},
+	"brute": {"ai": "walk", "hp": 100, "dmg": 16, "spd": 100, "reach": 104, "w": 74, "h": 116, "heavy": true, "tint": "#b86ae0"}, "ufo": {"ai": "gunfly", "hp": 48, "dmg": 11, "shot": "laser", "w": 80, "h": 46, "tint": "#a0a8d8"},
 }
 const QUIPS := ["من سرق سيفي؟ آه... في يدي", "هل يمكننا أكل الجيلاتين؟", "أنا لا أهرب، أنا أتقدم للخلف!", "بطلي! انتبه خلفك", "رائحة كعك... أم وحش؟", "أسرع! العشاء يبرد", "هذه الضربة كانت مقصودة... أقسم"]
 
 const VOICE := {"green": "v_slime", "purple": "v_slime", "ice": "v_slime", "fire": "v_slime", "goblin": "v_goblin", "imp": "v_goblin", "zombie": "v_zombie", "mummy": "v_zombie", "bones": "v_bones", "skeleton": "v_bones",
-	"orc": "v_beast", "yeti": "v_beast", "knight": "clang", "spider": "v_bug", "scorpion": "v_bug", "robot": "v_robot", "drone": "v_robot", "bat": "v_bat", "ghost": "v_ghost"}
+	"orc": "v_beast", "yeti": "v_beast", "knight": "clang", "spider": "v_bug", "scorpion": "v_bug", "robot": "v_robot", "drone": "v_robot", "bat": "v_bat", "ghost": "v_ghost",
+	"monkey": "v_goblin", "plant": "v_bug", "parrot": "v_bat", "crab": "v_bug", "piranha": "v_slime", "jelly": "v_slime", "pirate": "v_goblin", "gunner": "v_goblin", "ginger": "v_bones", "lolly": "v_slime", "cupcake": "v_slime", "mole": "v_goblin", "rocky": "v_beast", "alien": "v_robot", "brute": "v_beast", "ufo": "v_robot"}
 ## What the road is made of in every region, besides one cave and the mazes.
 const ROAD := {"forest": ["spikes", "crates", "rough", "rock", "spring"], "desert": ["rough", "spikes", "rock", "saw", "spring"], "swamp": ["rough", "spikes", "crates", "vent", "spring"], "ice": ["rough", "stal", "spikes", "crates", "spring"],
 	"cave": ["stal", "saw", "spikes", "spring", "rock"], "city": ["saw", "crates", "vent", "spikes", "spring"], "grave": ["spikes", "rough", "saw", "stal", "spring"], "volcano": ["vent", "rock", "spikes", "rough", "spring"],
-	"sky": ["spikes", "saw", "crates", "spring", "rock"], "fortress": ["saw", "vent", "spikes", "stal", "crates"]}
+	"sky": ["spikes", "saw", "crates", "spring", "rock"], "fortress": ["saw", "vent", "spikes", "stal", "crates"],
+	"jungle": ["gun", "spikes", "rough", "rock", "spring"], "sea": ["bubble", "spikes", "rough", "crates", "spring"], "pirate": ["gun", "crates", "saw", "spikes", "spring"],
+	"candy": ["spring", "rough", "saw", "spikes", "rock"], "mine": ["cart", "rock", "stal", "spikes", "spring"], "space": ["gun", "vent", "saw", "crates", "spring"]}
 ## Maze riddles: the clue and the sign over the right door.
 const RIDDLES := [["يظهر في الليل ويصير هلالاً", "moon"], ["تشرق كل صباح", "sun"], ["ينبض داخل صدرك", "heart"], ["لها خمسة رؤوس وتلمع", "star"], ["تنزل من الغيوم", "droplet"], ["تحرق الخشب", "flame"], ["يلبسه الملك", "crown"], ["يفتح الأقفال", "key"]]
-const MOTE := {"forest": ["#d8ff9a", 1], "desert": ["#ffe0a0", 0], "swamp": ["#9aff8a", -1], "ice": ["#ffffff", 1], "cave": ["#c89aff", -1], "city": ["#c8d4ff", 0], "grave": ["#a8d8ff", -1], "volcano": ["#ff9a4a", -1], "sky": ["#ffffff", 0], "fortress": ["#ffb86a", -1]}
+const MOTE := {"forest": ["#d8ff9a", 1], "desert": ["#ffe0a0", 0], "swamp": ["#9aff8a", -1], "ice": ["#ffffff", 1], "cave": ["#c89aff", -1], "city": ["#c8d4ff", 0], "grave": ["#a8d8ff", -1], "volcano": ["#ff9a4a", -1], "sky": ["#ffffff", 0], "fortress": ["#ffb86a", -1],
+	"jungle": ["#c8ff8a", 1], "sea": ["#d8ffff", -1], "pirate": ["#fff0c0", 0], "candy": ["#ff9ad8", 1], "mine": ["#ffd86a", -1], "space": ["#a8c8ff", 0]}
 
 var grav := 1750.0
 var auto := false         # the game plays by itself
@@ -42,6 +54,16 @@ var dyn: Node2D
 var auto_btn: Button
 var door_btn: Button
 var ui_road: Bar
+var items := []           # things to gather for a request: {p, what}
+var goals := []           # side goals of this stage
+var falls := 0
+var potions := 0
+var stars_used := 0
+var opened := 0
+var total := 1            # monsters on the road
+var revived := false
+var _t0 := 0.0
+var _saved: Actor
 var _glow := _radial(Color.WHITE, Color(1, 1, 1, 0), 0.0)
 var _pr := {}             # props textures
 var _step := 0.0
@@ -85,6 +107,7 @@ var shake := 0.0
 var clock := 0.0
 var rd := {}              # region data
 var ri := 0
+var tier := 0.0         # difficulty of the region; climbs slowly in the far lands
 var war := false
 var wave := 0
 var queue := []           # monsters still to arrive in this wave
@@ -117,15 +140,18 @@ func build() -> void:
 	war = Nav.args.get("war", false)
 	rd = Game.region(region)
 	ri = Game.REGIONS.find(rd)
-	diff = 1.0 + ri * 0.2 + (stage - 1) * 0.1
+	tier = ri if ri < 10 else 7.4 + (ri - 9) * 0.3
+	diff = 1.0 + tier * 0.2 + (stage - 1) * 0.1
 	journey = not war and (stage == 3 or region == "fortress")
 	auto = Nav.args.get("auto", false)
 	loop = Nav.args.get("loop", false)
 	mod = Nav.args.get("mod", "")
-	if mod == "moon": grav = 1150.0
-	for k in ["spikes", "saw", "boulder", "stal", "portal", "torch", "crate", "spring", "chest", "vent", "pillar", "gem"]: _pr[k] = load("res://assets/props/p_%s.webp" % k)
+	grav = rd.get("grav", 1750.0)
+	if mod == "moon": grav = minf(grav, 1150.0)
+	if not war: goals = Quests.goals(region, stage)
+	for k in ["spikes", "saw", "boulder", "stal", "portal", "torch", "crate", "spring", "chest", "vent", "pillar", "gem", "cannon", "idol", "cart", "cage"] + Quests.ITEM.keys(): _pr[k] = load("res://assets/props/p_%s.webp" % k)
 	for q in RIDDLES: _pr[q[1]] = load("res://assets/icons/%s.svg" % q[1])
-	Snd.music("war" if war else "cave" if region in ["cave", "grave"] else "battle")
+	Snd.music("war" if war else rd.get("music", "cave" if region in ["cave", "grave"] else "battle"))
 	Snd.ambient(region)
 	bgr.texture = load("res://assets/stage/sky_%s.webp" % region)
 	_far = load("res://assets/stage/far_%s.webp" % region)
@@ -209,7 +235,7 @@ func _make_stage() -> void:
 			x1 = length + 900
 		segs.append([x, x1])
 		if n > 0:
-			var many := 1 + int(r.randf() < 0.45 + ri * 0.05) + int(r.randf() < ri * 0.05)
+			var many := 1 + int(r.randf() < 0.45 + minf(tier, 8) * 0.05) + int(r.randf() < minf(tier, 7) * 0.05)
 			for q in many: _foe(rd.mobs[r.randi() % rd.mobs.size()], clampf(r.randf_range(x + 220, x1 - 90), x + 120, length - 150))
 			_feature(k, x, minf(x1, length), r)
 			for i in 3: coins.append(Vector2(x + 40 + i * 36, GY - 34))
@@ -238,6 +264,8 @@ func _make_stage() -> void:
 			x += gap
 		n += 1
 	need = int(ceil(foes.size() * 0.6))
+	total = maxi(1, foes.size())
+	_requests(r)
 	if journey:
 		segs[-1][1] = length + 2600
 		lo = length + 120
@@ -249,6 +277,42 @@ func _make_stage() -> void:
 			pos.x = lo - 160
 			safe_x = pos.x
 
+## Puts the things that open requests ask for on this road.
+func _requests(r: RandomNumberGenerator) -> void:
+	for who in Quests.CHAIN:
+		var c := Game.contract(who)
+		if c.is_empty() or c.ready or c.q[2] != region or not c.q[0] in ["gather", "rescue"]: continue
+		var spots := []
+		for s in segs:
+			var x: float = s[0] + 90
+			while x < minf(s[1], length) - 90:
+				if x > 420 and not traps.any(func(t): return absf(t.x - x) < 110) and not gates.any(func(g): return x > g.x0 and x < g.wall + 120) and not (c.q[0] == "rescue" and plats.any(func(q): return (q.r if q is Dictionary else q).grow(90).has_point(Vector2(x, GY - 200)))): spots.append(x)
+				x += 70
+		if spots.is_empty(): continue
+		if c.q[0] == "rescue": traps.append({"k": "cage", "x": spots[int(spots.size() * 0.7)], "who": c.q[1], "face": load("res://assets/heads/%s.png" % Actor.head_id(c.q[1])), "hits": 0, "open": false})
+		else:
+			for i in mini(4, c.q[3] - c.n):
+				var x: float = spots.pop_at(int(spots.size() * (i + r.randf()) / 4.0) % spots.size())
+				items.append({"p": Vector2(x, GY - (46 if r.randf() < 0.6 else 150)), "what": c.q[1]})
+
+func _strike_cage() -> void:
+	for t in traps:
+		if t.k == "cage" and not t.open and absf(t.x - pos.x) < 130 and absf(pos.y - GY) < 90:
+			t.hits += 1
+			t.shake = 1.0
+			Snd.sfx("clang", 0.8 + t.hits * 0.1)
+			burst(Vector2(t.x, GY - 70), ["#ffc83a", "#ffffff"], 8, world)
+			if t.hits < 4: return
+			t.open = true
+			Snd.sfx("win")
+			Game.s.stats.rescue += 1
+			Game.contract_hit("rescue", t.who, region)
+			_saved = actor_at(world, Actor.make(t.who), Vector2(t.x, GY))
+			_saved.anim = "cheer"
+			burst(Vector2(t.x, GY - 90), ["#ffc83a", "#ff5fa8", "#3aa0ff", "#35e06f"], 50, world)
+			say(world, Vector2(t.x, GY - 150), ["أنقذتني! شكراً يا بطل", "أخيراً! كنت أعد القضبان", "كنت أعرف أنك ستأتي!"].pick_random(), 3.5)
+			_banner("أنقذت %s!" % npc_name(t.who))
+
 func _plat(r: Rect2, style := "") -> void:
 	plats.append(r)
 	pk.append({"k": style, "x": r.position.x, "y": r.position.y, "t": 0.0, "ph": plats.size() * 1.3})
@@ -259,7 +323,14 @@ func _feature(k: String, x: float, x1: float, r: RandomNumberGenerator) -> void:
 		"spikes":
 			traps.append({"k": "spikes", "x": x + w * 0.42})
 			if w > 700: traps.append({"k": "spikes", "x": x + w * 0.42 + 270})
-		"saw": traps.append({"k": "saw", "x": x + w * 0.5, "a": x + 150, "b": x1 - 130, "v": 105.0 + ri * 7})
+		"cart": traps.append({"k": "saw", "art": "cart", "x": x + w * 0.5, "a": x + 160, "b": x1 - 140, "v": 150.0 + tier * 6})
+		"gun": traps.append({"k": "gun", "x": x1 - 70, "t": 1.6, "art": "idol" if region == "jungle" else "cannon"})
+		"bubble":
+			traps.append({"k": "bubble", "x": x + 240})
+			_plat(Rect2(x + 310, GY - 250, 210, 22))
+			traps.append({"k": "chest", "x": x + 450, "y": GY - 250, "open": false})
+			for i in 4: coins.append(Vector2(x + 240, GY - 80 - i * 48))
+		"saw": traps.append({"k": "saw", "x": x + w * 0.5, "a": x + 150, "b": x1 - 130, "v": 105.0 + tier * 7})
 		"rock", "stal":
 			for i in 2 + int(ri > 4): traps.append({"k": k, "x": x + 190 + i * (w - 330) / 2.0, "y": -120.0, "v": 0.0, "st": 0, "t": 0.0})
 		"vent":
@@ -335,11 +406,12 @@ func flame_left(t: Dictionary) -> float:
 
 func _traps(d: float) -> void:
 	var me := _me()
-	var hit := 8.0 + ri * 1.2
+	var hit := 8.0 + tier * 1.2
 	for t in traps.duplicate():
 		if absf(t.x - pos.x) > 900: continue
-		if not t.has("seen") and t.k != "chest" and t.k != "spring" and pos.x > t.x + 60:
+		if not t.has("seen") and not t.k in ["chest", "spring", "bubble", "cage"] and pos.x > t.x + 60:
 			t.seen = true
+			Game.task("trap")
 			Game.s.stats.trap += 1
 		match t.k:
 			"spikes":
@@ -385,6 +457,19 @@ func _traps(d: float) -> void:
 				if on and not t.get("on", false) and absf(t.x - pos.x) < 500: Snd.sfx("flame", 0.8)
 				t.on = on
 				if on and absf(t.x - pos.x) < 30 and pos.y > GY - 160: _hurt(hit * 1.2, t.x)
+			"gun":
+				if pos.x < t.x - 60 and t.x - pos.x < 760 and not walled(pos.x, t.x):
+					t.t -= d
+					if t.t <= 0:
+						t.t = 2.5
+						eshots.append({"p": Vector2(t.x - 50, GY - 42), "v": Vector2(-330, 0), "dmg": hit * 0.9, "k": "dart" if t.art == "idol" else "ball", "life": 2.1})
+						Snd.sfx("shoot" if t.art == "idol" else "boom", 0.9 if t.art == "idol" else 1.7)
+			"bubble":
+				if absf(t.x - pos.x) < 48 and pos.y > GY - 300 and (not auto or fmod(clock, 9) < 1.5):
+					vel.y = move_toward(vel.y, -380.0, 4200 * d)
+					on_floor = false
+					jumps = 1
+			"cage": t.shake = maxf(0, t.get("shake", 0.0) - d * 4)
 			"spring":
 				t.t = maxf(0, t.t - d * 3)
 				if on_floor and pos.y > GY - 6 and absf(t.x - pos.x) < 26 and (not auto or fmod(clock, 9) < 0.1):
@@ -398,6 +483,7 @@ func _traps(d: float) -> void:
 					t.open = true
 					got += 12 + ri * 2
 					gems += 1
+					opened += 1
 					Game.s.stats.chest += 1
 					Game.task("chest")
 					Snd.sfx("chest")
@@ -444,7 +530,7 @@ func _meet_boss() -> void:
 	for f in foes: f.queue_free()
 	foes.clear()
 	hp = minf(mhp, hp + mhp * 0.5)
-	_add_boss(850.0 + ri * 390.0, lo + 960)
+	_add_boss(850.0 + tier * 390.0, lo + 960)
 	Snd.music("boss")
 	Snd.sfx("roar")
 	Snd.sfx("door")
@@ -466,7 +552,7 @@ func _make_war() -> void:
 	segs.append([-1200, 3500])
 	for x in [330, 760, 1330, 1770]: _plat(Rect2(x, GY - 116, 210, 22))
 	_plat(Rect2(1040, GY - 214, 230, 22))
-	for x in [640, 1640]: traps.append({"k": "vent", "x": float(x), "ph": x / 640.0})
+	for x in ([640, 1640] if region != "sea" else []): traps.append({"k": "vent", "x": float(x), "ph": x / 640.0})
 	traps.append({"k": "spring", "x": 1155.0, "t": 0.0})
 
 func _foe(k: String, x: float) -> Foe:
@@ -476,7 +562,7 @@ func _foe(k: String, x: float) -> Foe:
 	f.home = x
 	if k == "boss":
 		f.sheet = rd.boss
-		f.dmg = 12 + ri * 1.3
+		f.dmg = 12 + tier * 1.3
 		f.w = 190; f.h = 225
 	else:
 		var m: Dictionary = MOB[k]
@@ -533,8 +619,36 @@ func _make_hud() -> void:
 	pad.hit.connect(_act)
 	_equip(wid)
 	_set_auto(auto)
+	if not war and not Nav.args.get("cp", false): _show_goals()
 	if mod != "": toast("مفاجأة الجولة: %s" % Game.MODS[mod][0], Game.MODS[mod][1])
 	_hud()
+
+## A card with the side goals, shown for the first seconds.
+func _show_goals() -> void:
+	var p := panel(root, Rect2(400, 100, 480, 176), "#0f1840d0", "#ffc83a", 18)
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	label(p, Rect2(0, 4, 480, 36), rd.name + ("  •  الطريق إلى الزعيم" if journey else "  •  المرحلة %d" % stage), 21, "#ffd77a")
+	var had := int(Game.s.goals.get(region + str(stage), 0))
+	for i in 3:
+		var got_it: bool = (had >> i) & 1
+		img_icon(p, Rect2(436, 46 + i * 42, 28, 28), "check" if got_it else "target", "#5cff9a" if got_it else "#ffd77a")
+		rlabel(p, Rect2(20, 42 + i * 42, 404, 36), Quests.goal_text(goals[i]), 20, "#a8b4d8" if got_it else "#ffffff")
+	var tw := p.create_tween()
+	tw.tween_interval(3.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(p.queue_free)
+
+func goal_met(g: Array) -> bool:
+	match g[0]:
+		"coins": return got >= g[1]
+		"combo": return best_combo >= g[1]
+		"nofall": return falls == 0
+		"chests": return opened >= g[1]
+		"fast": return clock - _t0 <= g[1]
+		"nopotion": return potions == 0
+		"hp": return hp >= mhp * g[1] / 100.0
+		"star": return stars_used >= g[1]
+	return kills * 100 >= total * int(g[1])
 
 func _set_auto(on: bool) -> void:
 	auto = on
@@ -606,6 +720,7 @@ func _act(id: String) -> void:
 			shots.append({"p": pos + Vector2(pl.face * 40, -60), "v": Vector2(pl.face * 720, 0), "dmg": Game.power() * 2.4, "me": true, "r": 46, "life": 0.8, "pierce": true, "hit": [], "k": "wave"})
 		"star":
 			Snd.sfx("boom")
+			stars_used += 1
 			shake = 9
 			burst(pos + Vector2(0, -60), ["#ffc83a", "#ff5fa8", "#ffffff"], 34, world)
 			_melee(Rect2(pos.x - 210, pos.y - 230, 420, 260), Game.power() * 2.8)
@@ -618,6 +733,7 @@ func _act(id: String) -> void:
 			if hp >= mhp:
 				toast("صحتك كاملة", "heart")
 			elif Game.use_item("potion"):
+				potions += 1
 				hp = minf(mhp, hp + 50)
 				Snd.sfx("heart")
 				_pop(pos + Vector2(0, -130), "+50", "#5cff9a")
@@ -629,6 +745,7 @@ func _act(id: String) -> void:
 func _attack() -> void:
 	var w: Dictionary = Game.ITEMS[wid]
 	pl.atk = 1.0
+	_strike_cage()
 	if w.kind == "melee":
 		Snd.sfx(w.get("snd", "slash"), randf_range(0.9, 1.15) * (0.75 if w.cd > 0.5 else 1.0))
 		var r: float = w.reach
@@ -678,7 +795,7 @@ var _dance := "dance"
 func _pause() -> void:
 	if over: return
 	get_tree().paused = true
-	dialog("استراحة", "خذ نفساً، الوحوش تنتظرك بأدب.", [["متابعة", "green", func(): get_tree().paused = false], ["إعادة", "blue", func(): _keep(); Nav.go("adventure", Nav.args, false)], ["خروج", "red", func(): _keep(); Nav.back()]])
+	dialog("استراحة", "خذ نفساً، الوحوش تنتظرك بأدب." if war else "أهداف المرحلة:\n" + "\n".join(goals.map(func(q): return Quests.goal_text(q))), [["متابعة", "green", func(): get_tree().paused = false], ["إعادة", "blue", func(): _keep(); Nav.go("adventure", Nav.args, false)], ["خروج", "red", func(): _keep(); Nav.back()]])
 
 func _keep() -> void:
 	get_tree().paused = false
@@ -734,10 +851,12 @@ func _kill(f: Foe) -> void:
 	Game.s.stats.kill += 1
 	Game.task("kill")
 	Game.task("kill2")
+	if f.kind != "boss": Game.contract_hit("hunt", f.kind, region)
 	if Game.s.stats.kill >= 50: Game.award("k50")
 	var b := f.kind == "boss"
 	if b:
 		Game.s.stats.boss += 1
+		Game.contract_hit("boss", "", region)
 		Game.task("boss")
 	burst(f.box().get_center(), ["#ffc83a", "#ffffff", f.tint()], 70 if b else 18, world)
 	Snd.sfx("boom" if b else VOICE[f.kind], 1.0 if b else randf_range(0.9, 1.25))
@@ -798,6 +917,11 @@ func _win() -> void:
 	var up := Game.add_xp(int(50 * diff))
 	Game.best_score("combo", best_combo)
 	Game.task("stage"); Game.task("coin", got)
+	if first: Game.task("far")
+	if ri > 9: Game.award("far")
+	if region == "space" and stage == 3: Game.award("space")
+	var met := goals.map(goal_met)
+	var fresh := Game.finish_goals(key, met)
 	for id in Game.s.party: Game.add_bond(id, 4)
 	Game.award("first")
 	Game.save()
@@ -805,15 +929,33 @@ func _win() -> void:
 	burst(pos + Vector2(0, -120), ["#ffc83a", "#ff5fa8", "#3aa0ff", "#35e06f"], 60, world)
 	await get_tree().create_timer(1.5).timeout
 	if not is_inside_tree(): return
+	await Ads.round_over(auto or loop)
+	if not is_inside_tree(): return
+	var last: bool = ri == Game.REGIONS.size() - 1
 	var nx := {"region": region, "stage": stage + 1}
-	if region == "fortress": nx = {"region": region, "war": true}
-	elif stage == 3: nx = {"region": Game.REGIONS[ri + 1].id, "stage": 1}
+	if last and stage == 3: nx = {"region": region, "war": true}
+	elif journey: nx = {"region": Game.REGIONS[ri + 1].id, "stage": 1}
 	var next := Nav.go.bind("adventure", nx, false)
-	if stage == 3 and region != "fortress" and not Game.region_open(Game.REGIONS[ri + 1]): next = Nav.go.bind("world_map", {}, false)
-	var lay := dialog("انتصار!", "\n\nعملات %d + مكافأة %d   •   جواهر %d%s%s" % [got, bonus, jewel, "\nجولة عشوائية جديدة بعد لحظات..." if loop else "", "\nصعدت إلى المستوى %d!" % Game.s.lvl if up else ""], [["التالي", "gold", next], ["إعادة", "blue", func(): Nav.go("adventure", Nav.args, false)], ["المتجر", "green", func(): Nav.go("store", {"tab": 0}, false)], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
+	if journey and not last and not Game.region_open(Game.REGIONS[ri + 1]): next = Nav.go.bind("world_map", {}, false)
+	var lay := dialog("انتصار!", "\n\nعملات %d + مكافأة %d   •   جواهر %d%s%s" % [got, bonus, jewel + fresh * 2, "\nجولة عشوائية جديدة بعد لحظات..." if loop else "", "\nصعدت إلى المستوى %d!" % Game.s.lvl if up else ""], [["التالي", "gold", next], ["إعادة", "blue", func(): Nav.go("adventure", Nav.args, false)], ["إعلان ×2", "green", _double.bind(got + bonus, next)] if Ads.can("double") and not loop else ["المتجر", "green", func(): Nav.go("store", {"tab": 0}, false)], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
 	for i in 3:
 		img_icon(lay.get_child(1), Rect2(230 + i * 62, 62, 54, 54), "star", "#ffc83a" if i < stars else "#4a5070")
+	var box_p: Panel = lay.get_child(1)
+	for i in 3:
+		var c := panel(lay, Rect2(box_p.position.x + 430 - i * 215, box_p.position.y + 332, 210, 58), "#1a1150fa", "#5cff9a" if met[i] else "#5a6088", 14)
+		img_icon(c, Rect2(178, 17, 24, 24), "check" if met[i] else "x", "#5cff9a" if met[i] else "#8a90b8")
+		var gl := rlabel(c, Rect2(8, 0, 166, 56), Quests.goal_text(goals[i]), 15, "#ffffff" if met[i] else "#a8b0d0", true)
+		gl.clip_text = false
 	_again()
+
+func _double(n: int, next: Callable) -> void:
+	if await Ads.watch("double"):
+		Game.add_coins(n)
+		Game.save()
+		Snd.sfx("jackpot")
+		dialog("ضعف العملات!", "أضيفت %d عملة أخرى." % n, [["التالي", "gold", next], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
+	else:
+		dialog("لم يكتمل الإعلان", "لم تُحسب المكافأة، وعملاتك الأصلية محفوظة.", [["التالي", "gold", next], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
 
 ## Random play starts the next round by itself unless the player presses something first.
 func _again() -> void:
@@ -825,8 +967,31 @@ func _lose() -> void:
 	over = true
 	pl.anim = "slip"
 	Snd.sfx("lose")
-	_keep_quiet()
 	await get_tree().create_timer(1.1).timeout
+	if not is_inside_tree(): return
+	if not revived and not loop and Ads.can("revive"):
+		dialog("فرصة ثانية؟", "شاهد إعلاناً قصيراً لتقف من جديد في مكانك بصحة كاملة. هذا اختياري.", [["لا، شكراً", "navy", _lost], ["شاهد وأكمل", "green", _revive]])
+		return
+	_lost()
+
+func _revive() -> void:
+	if not await Ads.watch("revive"):
+		_lost()
+		return
+	revived = true
+	over = false
+	hp = mhp
+	inv = 3.0
+	pos = Vector2(clampf(safe_x, lo + 60 if _met else 40.0, length - 40), GY)
+	vel = Vector2.ZERO
+	zones.clear(); waves.clear(); eshots.clear()
+	burst(pos + Vector2(0, -60), ["#5cff9a", "#ffffff", "#ffc83a"], 40, world)
+	Snd.sfx("win")
+	_hud()
+
+func _lost() -> void:
+	_keep_quiet()
+	await Ads.round_over(auto or loop)
 	if not is_inside_tree(): return
 	if war:
 		var pay := wave * 30
@@ -949,6 +1114,7 @@ func _player(d: float) -> void:
 		if on_floor: jumps = 1
 		on_floor = false
 	if pos.y > 700:
+		falls += 1
 		var back := safe_x
 		for s in segs:
 			if safe_x >= s[0] - 14 and safe_x <= s[1] + 14: back = clampf(safe_x, s[0] + 40, maxf(s[0] + 40, s[1] - 150))
@@ -976,6 +1142,15 @@ func _player(d: float) -> void:
 			got += 2 if mod == "gold2" else 1
 			Snd.sfx("coin", 1.0 + (got % 5) * 0.06)
 			_hud()
+	for q in items.duplicate():
+		if q.p.distance_to(pos + Vector2(0, -50)) < 66:
+			items.erase(q)
+			Snd.sfx("gem", 1.2)
+			Game.s.stats.gather += 1
+			Game.task("gather")
+			Game.contract_hit("gather", q.what, region)
+			burst(q.p, ["#ffffff", "#8affc8", "#ffd77a"], 14, world)
+			_pop(q.p + Vector2(0, -30), Quests.ITEM[q.what], "#8affc8")
 	if not war and not journey and pos.x > length - 40:
 		if kills >= need: _win()
 		elif _nag <= 0:
@@ -1121,7 +1296,7 @@ func _eshoot(f: Foe) -> void:
 	var v := (pos + Vector2(0, -56) - from).normalized()
 	if f.m.ai == "shoot": v = Vector2(f.face, clampf(v.y, -0.35, 0.2)).normalized()
 	eshots.append({"p": from, "v": v * (430 if f.m.shot in ["arrow", "laser"] else 330), "dmg": f.dmg, "k": f.m.shot, "life": 2.4})
-	Snd.sfx({"arrow": "shoot", "laser": "laser", "plasma": "plasma", "fire": "magic"}[f.m.shot], 0.8)
+	Snd.sfx({"arrow": "shoot" if f.kind != "gunner" else "gun", "laser": "laser", "plasma": "plasma"}.get(f.m.shot, "magic"), 0.8)
 
 func _eshots(d: float) -> void:
 	for s in eshots.duplicate():
@@ -1135,7 +1310,7 @@ func _eshots(d: float) -> void:
 			s.life = 0
 			burst(s.p, [SHOT[s.k], "#ffffff"], 5, world)
 		if s.life <= 0: eshots.erase(s)
-const SHOT := {"arrow": "#ffe0a0", "laser": "#ff3b5e", "plasma": "#ff4d9a", "fire": "#ff7a2a", "venom": "#8ae03a", "frost": "#8fe4ff", "orb": "#a06aff", "rock": "#9aa0c4"}
+const SHOT := {"arrow": "#ffe0a0", "laser": "#ff3b5e", "plasma": "#ff4d9a", "fire": "#ff7a2a", "venom": "#8ae03a", "frost": "#8fe4ff", "orb": "#a06aff", "rock": "#9aa0c4", "ball": "#5a6488", "dart": "#e8ff9a"}
 
 ## War mode: endless waves from both sides, a boss every fifth wave.
 func _war(d: float) -> void:
@@ -1144,7 +1319,7 @@ func _war(d: float) -> void:
 		if rest_t <= 0:
 			wave += 1
 			rest_t = 3.2
-			diff = 1.0 + ri * 0.13 + (wave - 1) * 0.09
+			diff = 1.0 + tier * 0.13 + (wave - 1) * 0.09
 			var all := MOB.keys()
 			for i in mini(4 + wave, 18): queue.append(rd.mobs.pick_random() if randf() < 0.75 or wave < 4 else all.pick_random())
 			if wave % 5 == 0: queue.append("boss")
@@ -1159,7 +1334,7 @@ func _war(d: float) -> void:
 	var side := -1.0 if (randf() < 0.5 and pos.x > 200) or pos.x > length - 200 else 1.0
 	var x := clampf(pos.x + side * 760, -200, length + 200)
 	if k == "boss":
-		_add_boss(600.0 + ri * 110 + wave * 100, clampf(x, 200, length - 200))
+		_add_boss(600.0 + tier * 110 + wave * 100, clampf(x, 200, length - 200))
 		Snd.sfx("roar")
 	else: _foe(k, x)
 	_hud()
@@ -1176,6 +1351,7 @@ func _wave_done() -> void:
 	Game.s.stats.waves = maxi(int(Game.s.stats.waves), w)
 	Game.best_score("war", w)
 	Game.task("wave")
+	Game.contract_hit("war", "", region, w)
 	if w % 5 == 0: gems += 3
 	if w >= 10: Game.award("war")
 	if Game.add_xp(16 + w * 4): _pop(pos + Vector2(0, -160), "المستوى %d!" % Game.s.lvl, "#8fe4ff")
@@ -1330,7 +1506,7 @@ func _waves(d: float) -> void:
 		w.x += w.v * d
 		w.life -= d
 		if w.life <= 0: waves.erase(w)
-		elif not w.has("ring") and absf(w.x - pos.x) < 30 and pos.y > GY - 34: _hurt(12 + ri * 1.5, w.x)
+		elif not w.has("ring") and absf(w.x - pos.x) < 30 and pos.y > GY - 34: _hurt(12 + tier * 1.5, w.x)
 
 func _rest(ph: int) -> void:
 	boss_mode = "wait"
@@ -1418,6 +1594,10 @@ func _draw_dyn() -> void:
 			var at := Vector2(c[0] + 130 + i * 240, GY - 190)
 			if absf(at.x - cam - 640) > 900: continue
 			var k := 1.0 + sin(clock * 9 + i * 2) * 0.08
+			if region == "sea":          # no fire under water: glowing pearls instead
+				D.draw_texture_rect(_glow, Rect2(at - Vector2(200, 200) * k, Vector2(400, 400) * k), false, Color(0.3, 0.9, 1, 0.5))
+				D.draw_texture_rect(_pr.pearl, Rect2(at.x - 25, at.y - 22, 50, 44), false)
+				continue
 			D.draw_texture_rect(_glow, Rect2(at - Vector2(230, 230) * k, Vector2(460, 460) * k), false, Color(1, 0.6, 0.25, 0.55))
 			D.draw_texture_rect(_pr.torch, Rect2(at.x - 14, at.y - 26, 28, 64), false)
 			_fire(D, at + Vector2(0, -2), 15 * k, 34 * k)
@@ -1451,6 +1631,11 @@ func _draw_dyn() -> void:
 			"spikes": D.draw_texture_rect(_pr.spikes, Rect2(t.x - 50, GY - 34, 100, 42), false)
 			"saw":
 				D.draw_line(Vector2(t.a - 30, GY - 1), Vector2(t.b + 30, GY - 1), Color("#2a2433"), 7)
+				if t.has("art"):
+					D.draw_set_transform(Vector2(t.x, GY - 36 + sin(clock * 30) * 1.2), 0, Vector2(signf(t.v), 1))
+					D.draw_texture_rect(_pr.cart, Rect2(-50, -36, 100, 70), false)
+					D.draw_set_transform(Vector2.ZERO)
+					continue
 				D.draw_set_transform(Vector2(t.x, GY - 28), clock * 9 * signf(t.v))
 				D.draw_texture_rect(_pr.saw, Rect2(-42, -42, 84, 84), false)
 				D.draw_set_transform(Vector2.ZERO)
@@ -1470,6 +1655,33 @@ func _draw_dyn() -> void:
 					D.draw_texture_rect(_glow, Rect2(t.x - 190, GY - 270, 380, 380), false, Color(1, 0.45, 0.12, 0.6))
 					_fire(D, Vector2(t.x, GY - 12), 34, 175)
 				elif flame_left(t) < 0.5: _fire(D, Vector2(t.x, GY - 14), 14, 30)
+			"gun":
+				var hot: bool = t.t < 0.5 and pos.x < t.x - 60 and t.x - pos.x < 760
+				var kick := maxf(0, t.t - 2.3) * 60
+				if hot: D.draw_texture_rect(_glow, Rect2(t.x - 125, GY - 125, 160, 160), false, Color(1, 0.4, 0.1, 0.9))
+				if t.art == "idol": D.draw_texture_rect(_pr.idol, Rect2(t.x - 38 + kick * 0.4, GY - 122, 76, 126), false)
+				else:
+					D.draw_set_transform(Vector2(t.x + kick, GY - 32), 0, Vector2(-1, 1))
+					D.draw_texture_rect(_pr.cannon, Rect2(-54, -36, 108, 72), false)
+					D.draw_set_transform(Vector2.ZERO)
+			"bubble":
+				D.draw_texture_rect(_glow, Rect2(t.x - 90, GY - 330, 180, 350), false, Color(0.6, 1, 1, 0.35))
+				for i in 14:
+					var by := fmod(clock * 170 + i * 47.0, 320.0)
+					var bp := Vector2(t.x + sin(clock * 3 + i * 2.1) * 26, GY - by)
+					D.draw_circle(bp, 5 + i % 5 * 2, Color(0.8, 1, 1, 0.28))
+					D.draw_arc(bp, 5 + i % 5 * 2, 0, TAU, 16, Color(1, 1, 1, 0.75), 1.6, true)
+			"cage":
+				if not t.open:
+					D.draw_texture_rect(_glow, Rect2(t.x - 150, GY - 220, 300, 300), false, Color(1, 0.85, 0.4, 0.45))
+					var face: Texture2D = t.face
+					var fh := 64.0
+					var fw := fh * face.get_width() / face.get_height()
+					var sx: float = sin(clock * 50) * 4 * t.get("shake", 0.0)
+					D.draw_texture_rect(face, Rect2(t.x - fw / 2 + sx, GY - 84 + sin(clock * 4) * 3, fw, fh), false)
+					D.draw_texture_rect(_pr.cage, Rect2(t.x - 52 + sx, GY - 132, 104, 136), false)
+					D.draw_string_outline(get_theme_default_font(), Vector2(t.x - 90, GY - 146), "اضرب القفص!", HORIZONTAL_ALIGNMENT_CENTER, 180, 19, 7, Color("#17122e"))
+					D.draw_string(get_theme_default_font(), Vector2(t.x - 90, GY - 146), "اضرب القفص!", HORIZONTAL_ALIGNMENT_CENTER, 180, 19, Color("#ffd77a"))
 			"spring": D.draw_texture_rect(_pr.spring, Rect2(t.x - 36, GY - 34 - t.t * 18, 72, 38 + t.t * 18), false)
 			"chest":
 				D.draw_texture_rect(_pr.chest, Rect2(t.x - 36, t.y - 56, 72, 58), false, Color(0.5, 0.5, 0.55) if t.open else Color.WHITE)
@@ -1494,6 +1706,13 @@ func _draw_fx() -> void:
 		var mx := fposmod(i * 173.0 + sin(clock * 0.6 + i) * 40 - cam * 0.3 + clock * (14 + i % 5 * 5), 1500.0) - 110 + cam
 		var my := fposmod(i * 97.0 + clock * (22 + i % 4 * 9) * mt[1], 420.0)
 		fx.draw_circle(Vector2(mx, my), 1.6 + i % 3, Color(Color(mt[0]), 0.35 + 0.3 * sin(clock * 2 + i)))
+	for q in items:
+		if absf(q.p.x - cam - 640) > 760: continue
+		var iy: float = q.p.y + sin(clock * 2.6 + q.p.x) * 5
+		fx.draw_texture_rect(_glow, Rect2(q.p.x - 62, iy - 62, 124, 124), false, Color(0.6, 1, 0.8, 0.75))
+		var it: Texture2D = _pr[q.what]
+		var iw := 46.0
+		fx.draw_texture_rect(it, Rect2(q.p.x - iw / 2, iy - iw / 2, iw, iw * it.get_height() / it.get_width()), false)
 	for c in coins:
 		if absf(c.x - cam - 640) > 760: continue
 		var k := absf(cos(clock * 3.2 + c.x * 0.02))
@@ -1520,7 +1739,7 @@ func _draw_fx() -> void:
 	for s in eshots:
 		var c := Color(SHOT[s.k])
 		var dir: Vector2 = s.v.normalized()
-		if s.k in ["arrow", "laser"]:
+		if s.k in ["arrow", "laser", "dart"]:
 			fx.draw_line(s.p - dir * 30, s.p, Color("#17122e"), 9)
 			fx.draw_line(s.p - dir * 28, s.p, c, 5 if s.k == "laser" else 3)
 			fx.draw_circle(s.p, 5, Color.WHITE)

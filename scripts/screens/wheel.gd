@@ -20,7 +20,8 @@ func build() -> void:
 	root.add_child(_w)
 	var free: bool = _tab == 0 and Game.free_spin()
 	btn(root, Rect2(1010, 404, 236, 84), "لفة مجانية!" if free else "لف  %d" % w.price, "green" if free else "red", _go, "" if free else ("coins" if _tab == 0 else "gem"), 28)
-	label(root, Rect2(1000, 492, 256, 60), "لفة مجانية كل يوم" if _tab == 0 else "جائزة نادرة مضمونة\nبعد %d لفة على الأكثر" % (Game.PITY - int(Game.s.wheel.pity)), 17, "#ffe9a8", HORIZONTAL_ALIGNMENT_CENTER, true)
+	if _tab == 0 and not free: btn(root, Rect2(1010, 498, 236, 56), "لفة بإعلان (%d)" % Ads.left("spin"), "blue" if Ads.can("spin") else "gray", _ad_spin, "play", 19)
+	else: label(root, Rect2(1000, 492, 256, 60), "لفة مجانية كل يوم" if _tab == 0 else "جائزة نادرة مضمونة\nبعد %d لفة على الأكثر" % (Game.PITY - int(Game.s.wheel.pity)), 17, "#ffe9a8", HORIZONTAL_ALIGNMENT_CENTER, true)
 	if _tab == 1:
 		for i in 4: img(panel(root, Rect2(1010 + (i % 2) * 122, 204 + (i / 2) * 96, 114, 90), "#26337f", "#ffc83a", 12), Rect2(4, 6, 106, 78), ["weapons/w_dragon.webp", "weapons/w_plasma.webp", "props/p_gem.webp", "props/p_gift.webp"][i])
 	else: img(root, Rect2(1050, 200, 160, 190), "props/p_chest.webp")
@@ -39,9 +40,21 @@ func _pick(i: int) -> void:
 	_tab = i
 	rebuild()
 
-func _go() -> void:
+func _ad_spin() -> void:
 	if _busy: return
-	var got := Game.spin(["gold", "gem"][_tab])
+	if not Ads.can("spin"):
+		toast("وصلت إلى حد اليوم" if Ads.left("spin") == 0 else "لا يوجد إعلان جاهز. حاول بعد قليل", "info")
+		return
+	_busy = true
+	var ok: bool = await Ads.watch("spin")
+	_busy = false
+	if not is_inside_tree(): return
+	if ok: _go(true)
+	else: toast("لم يكتمل الإعلان فلم تُحسب اللفة", "info")
+
+func _go(paid := false) -> void:
+	if _busy: return
+	var got := Game.spin(["gold", "gem"][_tab], -1.0, paid)
 	if got.is_empty():
 		toast("رصيدك لا يكفي. أكمل المهام لتربح أكثر", "triangle-alert")
 		return

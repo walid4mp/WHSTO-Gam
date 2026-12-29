@@ -28,6 +28,13 @@ static func drive(g, pad: Pad) -> void:
 	if g.war or g.boss:
 		for q in g.eshots:
 			if g.on_floor and absf(q.p.x - g.pos.x) < 110 and signf(q.v.x) == signf(g.pos.x - q.p.x) and q.p.y > g.pos.y - 90: pad._fire("jump")
+	else:
+		for q in g.eshots:
+			if q.k in ["ball", "dart"] and g.on_floor and absf(q.p.x - g.pos.x) < 125 and q.p.x > g.pos.x: pad._fire("jump")
+		for t in g.traps:
+			if t.k == "cage" and not t.open and g.pos.y > g.GY - 85 and absf(t.x - g.pos.x) < 105:
+				pad.dir = 0.0
+				pad._fire("attack")
 	_traps(g, pad)
 	if pad.dir == 0: return
 	var ahead: float = g.pos.x + pad.dir * 46

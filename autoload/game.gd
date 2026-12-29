@@ -10,7 +10,7 @@ const CLASSES := {
 	"warrior": {"name": "المحارب", "hp": 130, "atk": 16, "spd": 300, "ranged": false, "cd": 0.34, "desc": "قوي ويتحمل الضربات", "bars": [9, 5, 3]},
 	"archer": {"name": "الرامية", "hp": 125, "atk": 21, "spd": 330, "ranged": true, "cd": 0.32, "desc": "سهام سريعة من بعيد", "bars": [6, 8, 4]},
 	"mage": {"name": "الساحرة", "hp": 125, "atk": 28, "spd": 290, "ranged": true, "cd": 0.5, "desc": "كرات سحرية قوية", "bars": [8, 4, 10]},
-	"rogue": {"name": "الظل", "hp": 100, "atk": 12, "spd": 370, "ranged": false, "cd": 0.22, "desc": "الأسرع في الضرب والحركة", "bars": [6, 10, 5]},
+	"rogue": {"name": "الظل", "hp": 112, "atk": 12, "spd": 370, "ranged": false, "cd": 0.22, "desc": "الأسرع في الضرب والحركة", "bars": [6, 10, 5]},
 }
 
 ## In-game characters. All of them are adults; they are not real players.
@@ -121,16 +121,22 @@ const ITEMS := {
 }
 
 const REGIONS := [
-	{"id": "forest", "name": "الغابة", "need": 0, "mobs": ["goblin", "green", "goblin", "bat", "spider"], "boss": "orc", "bn": "ملك الغيلان", "boss_shot": "rock"},
-	{"id": "desert", "name": "الصحراء", "need": 2, "mobs": ["mummy", "scorpion", "fire", "skeleton"], "boss": "scorpion", "bn": "العقرب العملاق", "boss_shot": "venom"},
-	{"id": "swamp", "name": "المستنقع", "need": 4, "mobs": ["zombie", "spider", "purple", "ghost"], "boss": "spider", "bn": "ملكة العناكب", "boss_shot": "venom"},
-	{"id": "ice", "name": "أرض الجليد", "need": 6, "mobs": ["yeti", "ice", "skeleton", "bat"], "boss": "yeti", "bn": "اليتي الجبار", "boss_shot": "frost"},
-	{"id": "cave", "name": "كهف البلور", "need": 8, "mobs": ["bat", "spider", "purple", "bones"], "boss": "bones", "bn": "ملك العظام", "boss_shot": "orb"},
-	{"id": "city", "name": "المدينة المهجورة", "need": 10, "mobs": ["zombie", "drone", "robot", "zombie"], "boss": "robot", "bn": "الآلي المدمّر", "boss_shot": "plasma"},
-	{"id": "grave", "name": "وادي الأشباح", "need": 12, "mobs": ["ghost", "bones", "zombie", "skeleton"], "boss": "ghost", "bn": "ملك الأشباح", "boss_shot": "orb"},
-	{"id": "volcano", "name": "البركان", "need": 14, "mobs": ["imp", "fire", "orc", "imp"], "boss": "dragon", "bn": "تنين النار", "boss_shot": "fire"},
-	{"id": "sky", "name": "الجزر الطائرة", "need": 16, "mobs": ["bat", "ghost", "knight", "imp"], "boss": "ice", "bn": "تنين العاصفة", "boss_shot": "frost"},
-	{"id": "fortress", "name": "القلعة القديمة", "need": 18, "mobs": ["knight", "orc", "imp", "robot"], "boss": "golem", "bn": "حارس القلعة", "boss_shot": "rock"},
+	{"id": "forest", "story": "الغيلان قطعت طريق القرية، والملك يجلس فوق الغنائم.", "name": "الغابة", "need": 0, "mobs": ["goblin", "green", "goblin", "bat", "spider"], "boss": "orc", "bn": "ملك الغيلان", "boss_shot": "rock"},
+	{"id": "desert", "story": "تحت الرمال صوت حفر... والعقرب لا ينام.", "name": "الصحراء", "need": 2, "mobs": ["mummy", "scorpion", "fire", "skeleton"], "boss": "scorpion", "bn": "العقرب العملاق", "boss_shot": "venom"},
+	{"id": "swamp", "story": "خيوط العناكب غطّت الأشجار. لا تلمس شيئاً لزجاً.", "name": "المستنقع", "need": 4, "mobs": ["zombie", "spider", "purple", "ghost"], "boss": "spider", "bn": "ملكة العناكب", "boss_shot": "venom"},
+	{"id": "ice", "story": "العاصفة لا تهدأ ما دام اليتي غاضباً.", "name": "أرض الجليد", "need": 6, "mobs": ["yeti", "ice", "skeleton", "bat"], "boss": "yeti", "bn": "اليتي الجبار", "boss_shot": "frost"},
+	{"id": "cave", "story": "البلور يضيء الطريق، والعظام تتحرك وحدها.", "name": "كهف البلور", "need": 8, "mobs": ["bat", "spider", "purple", "bones"], "boss": "bones", "bn": "ملك العظام", "boss_shot": "orb"},
+	{"id": "city", "story": "رحل الجميع وبقيت الآلات تعمل.", "name": "المدينة المهجورة", "need": 10, "mobs": ["zombie", "drone", "robot", "zombie"], "boss": "robot", "bn": "الآلي المدمّر", "boss_shot": "plasma"},
+	{"id": "grave", "story": "الليلة يجتمع الأشباح، وأنت الضيف.", "name": "وادي الأشباح", "need": 12, "mobs": ["ghost", "bones", "zombie", "skeleton"], "boss": "ghost", "bn": "ملك الأشباح", "boss_shot": "orb"},
+	{"id": "volcano", "story": "التنين استيقظ جائعاً، والأرض تغلي.", "name": "البركان", "need": 14, "mobs": ["imp", "fire", "orc", "imp"], "boss": "dragon", "bn": "تنين النار", "boss_shot": "fire"},
+	{"id": "sky", "story": "جزر معلّقة وعاصفة لها أجنحة.", "name": "الجزر الطائرة", "need": 16, "mobs": ["bat", "ghost", "knight", "imp"], "boss": "ice", "bn": "تنين العاصفة", "boss_shot": "frost"},
+	{"id": "fortress", "story": "وراء هذه البوابة ينام الحارس القديم.", "name": "القلعة القديمة", "need": 18, "mobs": ["knight", "orc", "imp", "robot"], "music": "battle", "boss": "golem", "bn": "حارس القلعة", "boss_shot": "rock"},
+	{"id": "jungle", "story": "معبد منسي وسط الأدغال، وصنم فتح عينيه.", "name": "الأدغال", "need": 20, "mobs": ["monkey", "plant", "monkey", "parrot", "spider"], "boss": "idol", "bn": "صنم المعبد", "boss_shot": "fire"},
+	{"id": "sea", "story": "سفينة غارقة وكنز يحرسه ألف مجس... أو ستة.", "name": "أعماق البحر", "need": 23, "grav": 1300.0, "music": "sea", "mobs": ["crab", "piranha", "jelly", "crab", "ice"], "boss": "kraken", "bn": "الأخطبوط العملاق", "boss_shot": "orb"},
+	{"id": "pirate", "story": "القراصنة رسوا في الخليج، والمدافع جاهزة.", "name": "خليج القراصنة", "need": 26, "music": "pirate", "mobs": ["pirate", "gunner", "parrot", "pirate", "crab"], "boss": "captain", "bn": "القبطان الأسود", "boss_shot": "rock"},
+	{"id": "candy", "story": "كل شيء هنا يؤكل، وكل شيء هنا يحاول أكلك.", "name": "مملكة الحلوى", "need": 29, "music": "candy", "mobs": ["ginger", "lolly", "cupcake", "ginger", "purple"], "boss": "cake", "bn": "ملك الكعك", "boss_shot": "plasma"},
+	{"id": "mine", "story": "حفروا عميقاً جداً، فاستيقظت الصخور.", "name": "منجم الذهب", "need": 32, "music": "cave", "mobs": ["mole", "rocky", "bat", "mole", "spider"], "boss": "mole", "bn": "ملك المناجم", "boss_shot": "rock"},
+	{"id": "space", "story": "الإشارة جاءت من القمر: تعالوا إن كنتم تجرؤون.", "name": "محطة الفضاء", "need": 35, "grav": 1180.0, "music": "space", "mobs": ["alien", "ufo", "brute", "alien", "brute"], "boss": "alien", "bn": "إمبراطور الفضاء", "boss_shot": "laser"},
 ]
 const START := {"warrior": "w_sword", "archer": "w_bow", "mage": "w_staff", "rogue": "w_dagger"}
 
@@ -140,20 +146,32 @@ const TASKS := {
 	"emote": ["استخدم 5 حركات تعبيرية", 5, 60], "stage": ["أكمل مرحلة واحدة", 1, 150],
 	"boss": ["اهزم زعيماً", 1, 220], "wave": ["اصمد 5 موجات في الحرب", 5, 180], "door": ["اخرج من متاهة", 1, 130],
 	"chest": ["افتح صندوقين", 2, 130], "voice": ["أطلق صرخة الحرب بالمايك أو الزر", 1, 70], "kill2": ["اهزم 40 وحشاً", 40, 260],
+	"goal": ["حقق 3 أهداف جانبية", 3, 200], "gather": ["اجمع 5 أغراض للشخصيات", 5, 150], "contract": ["أنجز طلباً لإحدى الشخصيات", 1, 240], "trap": ["تجاوز 15 فخاً", 15, 120], "far": ["أكمل مرحلة في خريطة جديدة عليك", 1, 260],
 }
+
+## Weekly missions: text, goal, gold, gems. They count the same events as the daily ones.
+const WEEK := {
+	"kill": ["اهزم 250 وحشاً هذا الأسبوع", 250, 900, 12], "stage": ["أكمل 15 مرحلة", 15, 900, 12], "boss": ["اهزم 4 زعماء", 4, 1000, 14],
+	"chest": ["افتح 20 صندوقاً", 20, 700, 10], "door": ["اخرج من 8 متاهات", 8, 700, 10], "wave": ["اصمد 25 موجة", 25, 900, 12],
+	"goal": ["حقق 15 هدفاً جانبياً", 15, 1000, 15], "contract": ["أنجز 3 طلبات", 3, 1000, 15], "emote": ["ارقص 25 مرة", 25, 500, 8], "mini": ["العب 10 ألعاب مصغرة", 10, 700, 10],
+}
+## Seven welcome gifts. Missing a day never takes anything away.
+const GIFTS := [["coin", 100], ["gem", 3], ["potion", 2], ["coin", 300], ["gem", 6], ["cake", 1], ["gem", 15]]
 
 const ACHV := {
 	"first": ["الخطوة الأولى", "أكمل أول مرحلة", "footprints"], "k50": ["صائد الوحوش", "اهزم 50 وحشاً", "swords"],
 	"war": ["بطل الحرب", "اصمد 10 موجات", "shield"], "arms": ["مخزن السلاح", "امتلك 5 أسلحة", "axe"],
 	"boss": ["حارس مهزوم", "اهزم زعيم القلعة", "crown"], "social": ["محبوب الجميع", "كوّن 4 صداقات", "users"],
 	"dance": ["نجم الرقص", "اجمع 1500 في الرقص", "music"], "photo": ["مصور", "التقط أول صورة", "camera"],
-	"combo": ["كومبو 20", "حقق سلسلة 20 ضربة", "zap"], "prank": ["ملك المقالب", "أصب 25 هدفاً بالكعك", "cake-slice"],
+	"combo": ["كومبو 20", "حقق سلسلة 20 ضربة", "zap"], "far": ["مستكشف", "أكمل مرحلة في العالم الثاني", "globe"], "space": ["بطل الفضاء", "اهزم إمبراطور الفضاء", "sparkles"],
+	"goals": ["دقيق", "حقق 30 هدفاً جانبياً", "target"], "helper": ["صديق الجميع", "أنجز 10 طلبات", "hand-heart"],
+	"prank": ["ملك المقالب", "أصب 25 هدفاً بالكعك", "cake-slice"],
 }
 
 ## Long missions: title, icon, goals, coins and gems for the first goal (they grow with each step).
 ## Relationships are left out on purpose: nothing about them is ever rewarded.
 const MISSIONS := {
-	"kill": ["هزيمة الوحوش: %d", "swords", [25, 100, 300, 800, 2000], 100, 2], "stages": ["المراحل المكتملة: %d", "flag", [3, 8, 15, 22, 28], 150, 3],
+	"kill": ["هزيمة الوحوش: %d", "swords", [25, 100, 300, 800, 2000], 100, 2], "stages": ["المراحل المكتملة: %d", "flag", [3, 8, 15, 22, 28, 37, 46], 150, 3],
 	"boss": ["هزيمة الزعماء: %d", "skull", [1, 4, 10, 25], 200, 4], "waves": ["الوصول إلى الموجة %d", "shield", [5, 10, 15, 25], 150, 3],
 	"door": ["الخروج من المتاهات: %d", "door-open", [1, 5, 15, 40], 120, 2], "chest": ["فتح الصناديق: %d", "key", [3, 12, 40, 100], 100, 2],
 	"trap": ["تجاوز الفخاخ: %d", "triangle-alert", [20, 80, 250, 700], 100, 2], "arms": ["الأسلحة المملوكة: %d", "axe", [4, 8, 14, 22], 150, 3],
@@ -162,6 +180,9 @@ const MISSIONS := {
 	"friends": ["عدد الأصدقاء: %d", "users", [2, 5], 100, 2], "emotes": ["مرات الرقص: %d", "party-popper", [10, 50, 200], 80, 1],
 	"pie": ["إصابات الكعك: %d", "cake-slice", [10, 60, 200], 100, 2], "race": ["نقاط السباق: %d", "footprints", [500, 800, 950], 120, 2],
 	"dance": ["نقاط تحدي الرقص: %d", "music", [600, 1500, 2600], 120, 2], "jump": ["ارتفاع برج القفز: %d", "chevrons-up", [80, 200, 380], 120, 2],
+	"goals": ["الأهداف الجانبية: %d", "target", [5, 20, 50, 90, 138], 120, 3], "contracts": ["طلبات الشخصيات: %d", "messages-square", [2, 8, 18, 30], 200, 4],
+	"gather": ["الأغراض المجموعة: %d", "backpack", [8, 30, 60], 100, 2], "rescue": ["الأصدقاء الذين أنقذتهم: %d", "key", [1, 3, 5], 200, 4],
+	"maps": ["الخرائط المفتوحة: %d", "map", [3, 6, 10, 13, 16], 150, 3], "spins": ["لفات العجلات: %d", "ferris-wheel", [3, 15, 50], 80, 2], "gifts": ["الهدايا اليومية: %d", "gift", [3, 7, 21, 60], 100, 3],
 }
 const RARE := ["o_shadow", "o_ice", "o_phoenix", "o_mecha", "w_plasma", "w_dragon", "d_victory"]
 ## Prize wheels: [text, icon, colour, chance in percent, what, amount]. The chances are shown in the game.
@@ -183,11 +204,11 @@ func _ready() -> void:
 
 func _fresh() -> Dictionary:
 	return {
-		"name": "", "birth": 0, "cls": "warrior", "lvl": 1, "xp": 0, "coins": 300, "gems": 20, "missions": {}, "wheel": {"day": "", "pity": 0}, "swap": {"day": "", "n": 0},
+		"name": "", "birth": 0, "cls": "warrior", "lvl": 1, "xp": 0, "coins": 300, "gems": 20, "missions": {}, "wheel": {"day": "", "pity": 0}, "swap": {"day": "", "n": 0}, "goals": {}, "contracts": {}, "week": {"id": "", "n": {}, "claimed": []}, "gift": {"day": "", "n": 0}, "ads": {"day": "", "n": {}},
 		"inv": {"potion": 3, "o_blue": 1, "h_none": 1, "flower": 1, "w_pistol": 1, "x_five": 1, "l_hands": 1}, "weapon": "", "outfit": "o_blue", "hat": "h_none",
 		"friends": {}, "requests": ["sara", "khaled"], "best": "", "muted": [], "blocked": [], "reports": [],
 		"chats": {}, "love": {"partner": "", "since": 0, "memories": [], "asked": {}, "pref": ""},
-		"done": {}, "score": {}, "stats": {"kill": 0, "stages": 0, "pie": 0, "emotes": 0, "dates": 0, "waves": 0, "boss": 0, "door": 0, "chest": 0, "trap": 0}, "achv": [],
+		"done": {}, "score": {}, "stats": {"kill": 0, "stages": 0, "pie": 0, "emotes": 0, "dates": 0, "waves": 0, "boss": 0, "door": 0, "chest": 0, "trap": 0, "gather": 0, "rescue": 0, "spins": 0}, "achv": [],
 		"day": "", "tasks": {}, "claimed": [], "party": [],
 		"settings": {"music": 0.7, "sfx": 0.9, "vibe": true, "fps": 60, "romance": false, "requests": true, "filter": true, "chat": "all"},
 	}
@@ -278,12 +299,14 @@ func free_spin() -> bool:
 	return s.wheel.day != today()
 
 ## Pays and picks a prize. Returns [index, text] or an empty array when the player cannot pay.
-func spin(k: String, roll := -1.0) -> Array:
+func spin(k: String, roll := -1.0, paid := false) -> Array:
 	var w: Dictionary = WHEELS[k]
-	if k == "gold" and free_spin(): s.wheel.day = today()
+	if paid: pass               # this spin was already earned
+	elif k == "gold" and free_spin(): s.wheel.day = today()
 	elif (s.gems if w.cur == "gem" else s.coins) < w.price: return []
 	elif w.cur == "gem": s.gems -= w.price
 	else: s.coins -= w.price
+	s.stats.spins += 1
 	var i := 0
 	var r := roll if roll >= 0 else randf() * 100.0
 	for q in w.prizes.size():
@@ -320,6 +343,10 @@ func mission_value(k: String) -> int:
 		"skins": return ITEMS.keys().filter(func(i): return ITEMS[i].cat == "outfit" and count(i) > 0).size()
 		"moves": return ITEMS.keys().filter(func(i): return ITEMS[i].cat in ["dance", "duo"] and count(i) > 0).size()
 		"level": return int(s.lvl)
+		"goals": return goals_done()
+		"contracts": return contracts_done()
+		"maps": return REGIONS.filter(region_open).size()
+		"gifts": return int(s.gift.n)
 		"friends": return s.friends.size()
 		"combo", "race", "dance", "jump": return int(s.score.get(k, 0))
 	return int(s.stats.get(k, 0))
@@ -349,8 +376,106 @@ func claim_day(k: String) -> bool:
 	save()
 	return true
 
+# --- side goals ---
+func goals_done() -> int:
+	var n := 0
+	for k in s.goals:
+		for b in 3: n += (int(s.goals[k]) >> b) & 1
+	return n
+
+## Saves which goals were met and pays only for new ones. Returns how many are new.
+func finish_goals(key: String, met: Array) -> int:
+	var old := int(s.goals.get(key, 0))
+	var now := old
+	var fresh := 0
+	for i in 3:
+		if met[i] and not (old >> i) & 1:
+			now |= 1 << i
+			fresh += 1
+	s.goals[key] = now
+	s.gems += fresh * 2
+	if now == 7 and old != 7: s.coins += 200
+	if fresh > 0: task("goal", fresh)
+	if goals_done() >= 30: award("goals")
+	return fresh
+
+# --- requests of the characters ---
+func contracts_done() -> int:
+	var n := 0
+	for k in s.contracts: n += int(s.contracts[k].i)
+	return n
+
+## The current request of a character, or an empty dictionary when all are done.
+func contract(who: String) -> Dictionary:
+	var c: Dictionary = s.contracts.get(who, {"i": 0, "n": 0})
+	var i := int(c.i)
+	while i < Quests.CHAIN[who].size() and Quests.CHAIN[who][i][0] == "rescue" and s.blocked.has(Quests.CHAIN[who][i][1]): i += 1     # never brings back someone the player blocked
+	if i >= Quests.CHAIN[who].size() or s.blocked.has(who): return {}
+	var q: Array = Quests.CHAIN[who][i]
+	var n: int = mini(int(c.n), q[3]) if i == int(c.i) else 0
+	return {"i": i, "q": q, "n": n, "ready": n >= q[3], "coins": 150 + i * 90, "gems": 3 + i}
+
+## Counts progress for every open request that matches. Returns true when something moved.
+func contract_hit(kind: String, what: String, region_id: String, n := 1) -> bool:
+	var any := false
+	for who in Quests.CHAIN:
+		var c := contract(who)
+		if c.is_empty() or c.ready or c.q[0] != kind or (c.q[2] != "" and c.q[2] != region_id) or (c.q[1] != "" and c.q[1] != what): continue
+		s.contracts[who] = {"i": c.i, "n": maxi(c.n, n) if kind == "war" else c.n + n}
+		any = true
+	return any
+
+func contracts_ready() -> int:
+	return Quests.CHAIN.keys().filter(func(w): return contract(w).get("ready", false)).size()
+
+func claim_contract(who: String) -> bool:
+	var c := contract(who)
+	if c.is_empty() or not c.ready: return false
+	s.contracts[who] = {"i": c.i + 1, "n": 0}
+	s.coins += c.coins
+	add_gems(c.gems)
+	add_bond(who, 3)
+	task("contract")
+	if contracts_done() >= 10: award("helper")
+	save()
+	return true
+
+# --- weekly missions ---
+func week() -> Array:
+	var id := str(int((Time.get_unix_time_from_datetime_string(today()) / 86400 + 3) / 7))     # weeks start on Monday
+	if s.week.id != id: s.week = {"id": id, "n": {}, "claimed": []}
+	var keys := WEEK.keys()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("w" + id)
+	while keys.size() > 5: keys.remove_at(r.randi() % keys.size())
+	return keys
+
+func claim_week(k: String) -> bool:
+	if not week().has(k) or s.week.claimed.has(k) or int(s.week.n.get(k, 0)) < WEEK[k][1]: return false
+	s.week.claimed.append(k)
+	s.coins += WEEK[k][2]
+	add_gems(WEEK[k][3])
+	save()
+	return true
+
+# --- daily gift ---
+func gift_ready() -> bool:
+	return s.gift.day != today()
+
+func take_gift() -> Array:
+	if not gift_ready(): return []
+	var g: Array = GIFTS[int(s.gift.n) % 7]
+	s.gift = {"day": today(), "n": int(s.gift.n) + 1}
+	match g[0]:
+		"coin": s.coins += g[1]
+		"gem": s.gems += g[1]
+		_: s.inv[g[0]] = count(g[0]) + g[1]
+	changed.emit()
+	save()
+	return g
+
 func ready_count() -> int:
-	return MISSIONS.keys().filter(func(k): return mission(k).ready).size() + daily().filter(func(k): return not s.claimed.has(k) and int(s.tasks.get(k, 0)) >= TASKS[k][1]).size()
+	return week().filter(func(k): return not s.week.claimed.has(k) and int(s.week.n.get(k, 0)) >= WEEK[k][1]).size() + MISSIONS.keys().filter(func(k): return mission(k).ready).size() + daily().filter(func(k): return not s.claimed.has(k) and int(s.tasks.get(k, 0)) >= TASKS[k][1]).size()
 
 ## A random adventure among the open regions.
 func random_args(auto: bool, loop: bool) -> Dictionary:
@@ -490,6 +615,8 @@ func daily() -> Array:
 func task(k: String, n := 1) -> void:
 	daily()
 	s.tasks[k] = int(s.tasks.get(k, 0)) + n
+	week()
+	s.week.n[k] = int(s.week.n.get(k, 0)) + n
 
 func award(id: String) -> void:
 	if s.achv.has(id):

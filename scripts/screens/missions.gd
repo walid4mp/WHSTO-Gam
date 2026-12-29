@@ -6,9 +6,9 @@ var _pos := 0
 func build() -> void:
 	bg("castle", 0.4)
 	header("المهام")
-	tabs(["مهام طويلة", "مهام اليوم"], _tab, Rect2(640, 72, 610, 50), func(i): _tab = i; _pos = 0; rebuild())
-	btn(root, Rect2(30, 72, 260, 50), "عجلات الحظ", "purple", Nav.go.bind("wheel"), "ferris-wheel", 20)
-	btn(root, Rect2(300, 72, 260, 50), "الجواهر", "blue", Nav.go.bind("gems"), "gem", 20)
+	tabs(["مهام طويلة", "الأسبوع", "مهام اليوم"], _tab, Rect2(570, 72, 680, 50), func(i): _tab = i; _pos = 0; rebuild())
+	btn(root, Rect2(30, 72, 254, 50), "طلبات الأصدقاء", "pink", Nav.go.bind("quests"), "messages-square", 20)
+	btn(root, Rect2(294, 72, 254, 50), "الهدية اليومية", "green", Nav.go.bind("gift"), "gift", 20)
 	var g := grid(root, Rect2(30, 134, 1220, 430), 2, 10)
 	if _tab == 0:
 		var keys := Game.MISSIONS.keys()
@@ -18,6 +18,12 @@ func build() -> void:
 			var m := Game.mission(k)
 			var q: Array = Game.MISSIONS[k]
 			_row(g, q[0] % m.goal, q[1], Game.mission_value(k), m.goal, m.coins, m.gems, m.ready, m.done, _claim.bind(k), "%d/%d" % [m.step, q[2].size()])
+	elif _tab == 1:
+		for k in Game.week():
+			var q: Array = Game.WEEK[k]
+			var v := int(Game.s.week.n.get(k, 0))
+			var had: bool = Game.s.week.claimed.has(k)
+			_row(g, q[0], "trophy", v, q[1], q[2], q[3], v >= q[1] and not had, had, _claim_week.bind(k), "")
 	else:
 		for k in Game.daily():
 			var q: Array = Game.TASKS[k]
@@ -51,6 +57,10 @@ func _claim(k: String) -> void:
 	if Game.claim_mission(k): _yes()
 	elif Game.mission(k).done: toast("أكملت كل خطوات هذه المهمة", "check")
 	else: toast("واصل اللعب لتكمل المهمة", "info")
+
+func _claim_week(k: String) -> void:
+	if Game.claim_week(k): _yes()
+	else: toast("استلمت المكافأة" if Game.s.week.claimed.has(k) else "أكمل المهمة قبل يوم الاثنين", "info")
 
 func _claim_day(k: String) -> void:
 	_save_pos()
