@@ -15,11 +15,11 @@ func _ready() -> void:
 	var s := Game.s
 	s.name = "وليد"; s.birth = 1998; s.coins = 2685; s.lvl = 5; s.xp = 120
 	s.friends = {"sara": 72, "khaled": 40, "zaki": 25}; s.requests = ["nini"]; s.best = "khaled"; s.party = ["sara", "khaled"]
-	s.inv.merge({"o_royal": 1, "h_crown": 1, "h_wings": 1, "d_robot": 1, "cake": 2}); s.hat = "h_crown"
+	s.inv.merge({"o_royal": 1, "h_crown": 1, "h_wings": 1, "d_robot": 1, "cake": 2, "o_ninja": 1, "o_galaxy": 1, "o_knight": 1, "w_rifle": 1, "w_rocket": 1, "w_fire": 1, "w_laser": 1, "w_axe": 1}); s.hat = "h_crown"
 	s.done = {"forest1": 3, "forest2": 2, "desert1": 1, "desert2": 1, "ice1": 1, "ice2": 2, "cave1": 1, "cave2": 1}
 	s.achv = ["first", "social"]; s.settings.romance = true; s.love.pref = "all"
 	var jobs := [["splash", {}], ["login", {}], ["character_select", {}], ["main_menu", {}], ["world_map", {}], ["lobby", {}], ["friends", {}], ["chat", {"id": "sara"}], ["chat", {"id": "group"}, "chat_group"], ["love", {}], ["store", {}], ["inventory", {}], ["profile", {}], ["settings", {}], ["events", {}], ["minigames", {}], ["place", {"id": "plaza"}], ["place", {"id": "cafe"}, "place_cafe"],
-		["adventure", {"region": "forest", "stage": 1}], ["adventure", {"region": "ice", "stage": 2}, "adventure_ice"], ["adventure", {"region": "fortress", "stage": 1}, "boss"], ["race", {}], ["dance", {}], ["jump", {}], ["pie", {}], ["date", {"id": "beach"}], ["date", {"id": "restaurant"}, "date_restaurant"], ["love", {}, "love_couple"]]
+		["adventure", {"region": "forest", "stage": 1}], ["adventure", {"region": "ice", "stage": 2}, "adventure_ice"], ["adventure", {"region": "fortress", "stage": 1}, "boss"], ["adventure", {"region": "forest", "war": true}, "war"], ["store", {"tab": 1}, "store_skins"], ["world_map", {"tab": 1}, "map_war"], ["adventure", {"region": "volcano", "stage": 3}, "boss_dragon"], ["adventure", {"region": "city", "war": true}, "fight_rifle"], ["adventure", {"region": "desert", "war": true}, "fight_rocket"], ["adventure", {"region": "grave", "war": true}, "fight_fire"], ["adventure", {"region": "grave", "stage": 3}, "boss_ghost"], ["chat", {"id": "sara"}, "chat_voice"], ["events", {}, "skins"], ["events", {}, "skins2"], ["race", {}], ["dance", {}], ["jump", {}], ["pie", {}], ["date", {"id": "beach"}], ["date", {"id": "restaurant"}, "date_restaurant"], ["love", {}, "love_couple"]]
 	for j in jobs:
 		var n: String = j[2] if j.size() > 2 else j[0]
 		if not only.is_empty() and not only.has(n): continue
@@ -27,11 +27,50 @@ func _ready() -> void:
 			s.love.partner = "sara"; s.love.since = int(Time.get_unix_time_from_system()) - 86400 * 4; s.love.memories = ["بداية القصة", "موعد على الشاطئ"]
 		# Skips drawing while waiting (slow without a GPU); needs --fixed-fps, remove if GPU particles are added.
 		RenderingServer.render_loop_enabled = false
+		var gun: String = {"fight_rifle": "w_rifle", "fight_rocket": "w_rocket", "fight_fire": "w_fire"}.get(n, "")
+		s.weapon = gun
+		if gun != "":
+			s.outfit = {"w_rifle": "o_ninja", "w_rocket": "o_galaxy", "w_fire": "o_knight"}[gun]
+			s.hat = "h_none"
+		if n == "chat_voice": s.chats["sara"] = [["me", "مرحباً"], ["me", "", "user://voice/x.wav", 6.0, 1.0], ["sara", "وصلت رسالتك الصوتية!"]]
 		Nav.go(j[0], j[1])
-		var wait: float = {"race": 6.5, "dance": 5.0, "pie": 2.6, "boss": 2.9, "adventure": 1.4, "adventure_ice": 1.4}.get(n, 0.9)
+		var wait: float = {"race": 6.5, "dance": 5.0, "pie": 2.6, "boss": 2.9, "war": 8.0, "boss_dragon": 3.0, "adventure": 1.4, "adventure_ice": 1.4}.get(n, 0.9)
 		await get_tree().create_timer(wait).timeout
+		if gun != "": await _fight(get_tree().current_scene)
+		if n.begins_with("skins"): _skins(n == "skins2")
 		RenderingServer.render_loop_enabled = true
 		for i in 5: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
 	print("SHOTS DONE")
 	get_tree().quit()
+
+
+## Every skin on a different head, half of them per picture.
+func _skins(second: bool) -> void:
+	var sc: Screen = get_tree().current_scene
+	for c in sc.root.get_children(): c.queue_free()
+	var heads := ["hero", "archer", "mage", "rogue", "khaled", "sara", "reem"]
+	var skins := Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "outfit")
+	var arms := Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "weapon")
+	for q in 14:
+		var i := q + (13 if second else 0)
+		if i >= skins.size(): break
+		var a := sc.actor_at(sc.root, Actor.make(heads[i % 7], true), Vector2(100 + (q % 7) * 178, 270 if q < 7 else 540), 1.5)
+		a.dress(skins[i], "h_none")
+		a.weapon = arms[i % arms.size()] if q % 3 else ""
+		a.anim = ["idle", "run", "jump"][i % 3]
+
+## Lets the hero fight for a moment so the picture shows real combat.
+func _fight(g) -> void:
+	g.inv = 60.0
+	g.pad.set_process(false)
+	for i in 1500:
+		var f = null
+		for x in g.foes:
+			if f == null or absf(x.position.x - g.pos.x) < absf(f.position.x - g.pos.x): f = x
+		if f:
+			g.pl.face = 1 if f.position.x > g.pos.x else -1
+			if absf(f.position.x - g.pos.x) < (330 if g.wid != "w_fire" else 110) and g.pad.btns.attack.cd <= 0: g.pad._fire("attack")
+			g.pad.btns.attack.cd = maxf(0, g.pad.btns.attack.cd - 1 / 60.0)
+			if i > 420 and g.foes.size() >= 3 and g.pl.atk > 0.75 and absf(f.position.x - g.pos.x) < 330: return
+		await get_tree().process_frame

@@ -20,10 +20,11 @@ func build() -> void:
 		var b := btn(root, Rect2(1010, 102 + i * 88, 250, 72), it[0], it[3], Nav.go.bind(it[2]), it[1], 23)
 		if it[2] == "friends" and not Game.s.requests.is_empty():
 			badge_dot(b, Vector2(-8, -8), Game.s.requests.size())
-	btn(root, Rect2(24, 424, 330, 92), "العب الآن", "gold", Nav.go.bind("world_map"), "swords", 38)
-	btn(root, Rect2(24, 340, 330, 68), "العب مع الأصدقاء", "blue", Nav.go.bind("lobby"), "users", 26)
-	btn(root, Rect2(24, 256, 330, 68), "العالم الاجتماعي", "green", Nav.go.bind("place", {"id": "plaza"}), "tent", 26)
-	btn(root, Rect2(24, 172, 330, 68), "القلوب والمواعيد", "pink", Nav.go.bind("love"), "heart", 26)
+	btn(root, Rect2(24, 464, 330, 88), "العب الآن", "gold", Nav.go.bind("world_map"), "map", 36)
+	btn(root, Rect2(24, 366, 330, 86), "حرب الوحوش", "red", Nav.go.bind("world_map", {"tab": 1}), "swords", 34)
+	btn(root, Rect2(24, 292, 330, 62), "العب مع الأصدقاء", "blue", Nav.go.bind("lobby"), "users", 24)
+	btn(root, Rect2(24, 218, 330, 62), "العالم الاجتماعي", "green", Nav.go.bind("place", {"id": "plaza"}), "tent", 24)
+	btn(root, Rect2(24, 144, 330, 62), "القلوب والمواعيد", "pink", Nav.go.bind("love"), "heart", 24)
 	foot(img(root, Rect2(390, 142, 400, 460), "art/hero_full.png"))
 	foot(img(root, Rect2(620, 190, 330, 410), "art/sara_full.png"))
 

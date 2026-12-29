@@ -250,11 +250,28 @@ func list(parent: Node, r: Rect2, gap := 8) -> VBoxContainer:
 	s.add_child(v)
 	return v
 
+## Scrolling grid that fills from the right. Children should use MOUSE_FILTER_PASS so dragging scrolls.
+func grid(parent: Node, r: Rect2, cols: int, gap := 10) -> GridContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	s.scroll_deadzone = 12
+	add_to(s, r, parent)
+	var g := GridContainer.new()
+	g.columns = cols
+	g.layout_direction = LAYOUT_DIRECTION_RTL
+	g.size_flags_horizontal = SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", gap)
+	g.add_theme_constant_override("v_separation", gap)
+	s.add_child(g)
+	return g
+
 func row(parent: Node, sz: Vector2, on := false, c := "") -> Panel:
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", box(c if c != "" else ("#2f6ae8" if on else "#1c2858f0"), "#9cc4ff" if on else "#3b4f9c", 12, 2, 0))
 	p.custom_minimum_size = sz
 	p.size = sz
+	p.layout_direction = LAYOUT_DIRECTION_LTR
 	p.mouse_filter = MOUSE_FILTER_PASS
 	parent.add_child(p)
 	return p

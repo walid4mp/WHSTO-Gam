@@ -15,6 +15,11 @@ const QUICK := ["مرحباً!", "هيا نلعب معاً", "احكِ لي نك
 var _id := ""
 var _v: VBoxContainer
 var _in: LineEdit
+const HEARD := ["صوتك واضح! أفهم الكتابة أكثر، لكن أحببت الرسالة", "هههه أعدت سماعها مرتين", "وصلت رسالتك الصوتية!", "صوت الأبطال!"]
+const FX := [["عادي", 1.0, "blue"], ["سنجاب", 1.55, "gold"], ["وحش", 0.68, "purple"]]
+var _rec: CanvasLayer
+var _meter: Bar
+var _time: Label
 
 func build() -> void:
 	_id = Nav.args.get("id", "group")
@@ -56,14 +61,18 @@ func build() -> void:
 		_bubble(m)
 	for i in QUICK.size():
 		btn(p, Rect2(16 + i * 221, 362, 213, 42), QUICK[i], "purple", _send.bind(QUICK[i]), "", 17)
-	_in = field(p, Rect2(170, 416, 729, 52), "اكتب رسالة...", 120)
+	_in = field(p, Rect2(238, 416, 661, 52), "اكتب رسالة...", 120)
 	_in.text_submitted.connect(func(x): _send(x))
 	btn(p, Rect2(16, 414, 142, 56), "إرسال", "gold", func(): _send(_in.text), "send", 20)
+	icon_btn(p, Vector2(170, 413), "mic", "red", _record, 58)
 	_down()
 
 func _bubble(m: Array) -> void:
 	var me: bool = m[0] == "me"
 	if not me and Game.s.muted.has(m[0]):
+		return
+	if m.size() > 2:
+		_voice_bubble(m, me)
 		return
 	var f := get_theme_default_font()
 	var w := clampf(f.get_string_size(m[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40, 90, 600)
@@ -78,6 +87,88 @@ func _bubble(m: Array) -> void:
 	var l := rlabel(b, Rect2(16, 0, w - 32, h), m[1], 20, "#1d1740", true)
 	l.add_theme_constant_override("outline_size", 0)
 
+func _voice_bubble(m: Array, me: bool) -> void:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(883, 60)
+	c.mouse_filter = MOUSE_FILTER_PASS
+	_v.add_child(c)
+	avatar(c, Vector2(833 if me else 0, 4), Game.s.cls if me else m[0], 48)
+	var b := panel(c, Rect2(824 - 300 if me else 58, 0, 300, 58), "#bfe0ff", "#5b8cff", 16)
+	b.mouse_filter = MOUSE_FILTER_IGNORE
+	icon_btn(b, Vector2(8, 6), "play", "blue", func():
+		if not Mic.play_file(m[2], m[4]): toast("هذا التسجيل محذوف", "mic-off"), 44)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(m[2])
+	for i in 26:
+		var q := ColorRect.new()
+		q.color = Color("#3a55c8")
+		q.mouse_filter = MOUSE_FILTER_IGNORE
+		var h := r.randf_range(8, 34)
+		add_to(q, Rect2(62 + i * 7, 28 - h / 2, 4, h), b)
+	var l := label(b, Rect2(244, 0, 50, 56), "%d ث" % maxi(1, roundi(m[3] / m[4])), 17, "#1d1740")
+	l.add_theme_constant_override("outline_size", 0)
+
+## Voice note: record, listen with a funny voice, then send or delete.
+func _record() -> void:
+	if not Mic.ask():
+		toast("اسمح باستخدام المايك ثم اضغط الزر مجدداً", "mic")
+		return
+	Snd.duck(true)
+	Mic.record()
+	_rec = dialog("تسجيل رسالة صوتية", "", [["إلغاء", "navy", func(): Mic.finish(); _end_rec()], ["إيقاف", "red", _recorded]])
+	var p := _rec.get_child(1)
+	img_icon(p, Rect2(290, 70, 60, 60), "mic", "#ff5a6a")
+	_meter = bar(p, Rect2(120, 146, 400, 24), 0, "#35e06f")
+	_time = label(p, Rect2(120, 178, 400, 40), "", 22)
+
+func _end_rec() -> void:
+	_rec = null
+	_meter = null
+	Snd.duck(false)
+
+func _process(d: float) -> void:
+	super(d)
+	if _rec == null: return
+	_meter.v = Mic.level
+	_time.text = "%d / %d ثانية" % [int(Mic.secs), int(Mic.MAX_SECS)]
+	if Mic.secs >= Mic.MAX_SECS or not Mic.on:
+		_rec.queue_free()
+		_recorded()
+
+func _recorded() -> void:
+	var secs := minf(Mic.secs, Mic.MAX_SECS)
+	var w := Mic.finish()
+	_end_rec()
+	if w == null:
+		toast("لم يصل صوت. تأكد من إذن المايك", "mic-off")
+		return
+	_preview(w, secs, 1.0)
+
+func _preview(w: AudioStreamWAV, secs: float, pitch: float) -> void:
+	var lay := dialog("اختر صوتك", "", [["حذف", "red", Mic.stop_play], ["إرسال", "gold", func(): _send_voice(w, secs, pitch)]])
+	var p := lay.get_child(1)
+	for i in FX.size():
+		var on: bool = is_equal_approx(FX[i][1], pitch)
+		btn(p, Rect2(420 - i * 190, 84, 180, 62), FX[i][0], FX[i][2] if on else "navy", func():
+			lay.queue_free()
+			_preview(w, secs, FX[i][1])
+			Mic.play(w, FX[i][1]), "play", 20)
+	label(p, Rect2(30, 160, 580, 60), "التسجيل محفوظ على هاتفك فقط ولا يُرسل إلى الإنترنت.", 17, "#cdd6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
+
+func _send_voice(w: AudioStreamWAV, secs: float, pitch: float) -> void:
+	Mic.stop_play()
+	var path := Mic.save_note(w)
+	if path == "":
+		toast("تعذر حفظ التسجيل", "triangle-alert")
+		return
+	_push(["me", "", path, secs, pitch])
+	_answer("", HEARD.pick_random())
+
+func _exit_tree() -> void:
+	if Mic.recording: Mic.finish()
+	Mic.stop_play()
+	Snd.duck(false)
+
 func _down() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -89,7 +180,8 @@ func _push(m: Array) -> void:
 	var c: Array = Game.s.chats[_id]
 	c.append(m)
 	if c.size() > 60:
-		c.pop_front()
+		var old: Array = c.pop_front()
+		if old.size() > 2: Mic.remove(old[2])
 	_bubble(m)
 	_down()
 
@@ -103,6 +195,9 @@ func _send(t: String) -> void:
 	_in.text = ""
 	Snd.sfx("pop")
 	_push(["me", t])
+	_answer(t)
+
+func _answer(t: String, line := "") -> void:
 	var who := _id
 	if _id == "group":
 		var on: Array = Game.s.friends.keys().filter(func(x): return not Game.s.muted.has(x))
@@ -122,7 +217,7 @@ func _send(t: String) -> void:
 	if not is_inside_tree():
 		return
 	Snd.sfx("pop", 0.8)
-	_push([who, _reply(t)])
+	_push([who, line if line != "" else _reply(t)])
 	Game.save()
 
 func _reply(t: String) -> String:

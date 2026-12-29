@@ -18,7 +18,7 @@ func build() -> void:
 			img(p, Rect2(0, 0, r.size.x, r.size.y), "bg/castle.jpg", true)
 			img(p, Rect2(-20, 14, r.size.x + 40, r.size.y), "art/zayd.png", true)
 		else:
-			img(p, Rect2(0, 0, r.size.x, r.size.y), "art/c_%s.png" % id, true)
+			img(p, Rect2(-12, -8, r.size.x + 24, r.size.y + 16), "art/c_%s.png" % id, true)
 		var st := ColorRect.new()
 		st.color = Color(0.05, 0.05, 0.2, 0.82)
 		add_to(st, Rect2(0, r.size.y - 48, r.size.x, 48), p)
@@ -41,6 +41,7 @@ func build() -> void:
 	btn(root, Rect2(900, 420, 330, 86), "تأكيد", "gold", _ok, "check", 34)
 
 func _ok() -> void:
+	if Game.s.cls != _sel: Game.s.weapon = ""
 	Game.s.cls = _sel
 	Game.save()
 	Nav.home()

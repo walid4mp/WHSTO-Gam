@@ -40,3 +40,7 @@ func music(n: String) -> void:
 
 func apply_volume() -> void:
 	_music.volume_db = linear_to_db(maxf(0.0001, Game.s.settings.music * 0.55))
+
+## Pauses the music while the microphone is recording.
+func duck(on: bool) -> void:
+	_music.stream_paused = on

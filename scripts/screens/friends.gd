@@ -84,7 +84,7 @@ func _gift(id: String) -> void:
 				Game.save(); Snd.sfx("heart"); rebuild()
 				toast("%s: %s" % [npc_name(id), "هذه هديتي المفضلة!" if fav else "شكراً لك!"], "gift")])
 	if acts.is_empty():
-		dialog("هدية", "لا توجد هدايا في حقيبتك.", [["رجوع", "navy", Callable()], ["المتجر", "gold", func(): Nav.go("store", {"tab": 1})]], id)
+		dialog("هدية", "لا توجد هدايا في حقيبتك.", [["رجوع", "navy", Callable()], ["المتجر", "gold", func(): Nav.go("store", {"tab": 4})]], id)
 	else:
 		acts.append(["رجوع", "navy", Callable()])
 		dialog("هدية", "اختر هدية. الهدايا تعبير لطيف ولا تُلزم أحداً بشيء.", acts, id)

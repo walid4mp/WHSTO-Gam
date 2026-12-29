@@ -50,7 +50,8 @@ func build() -> void:
 			rlabel(p, Rect2(200, 30, 690, 40), "الاسم: %s" % Game.s.name, 24)
 			rlabel(p, Rect2(60, 74, 830, 60), "كل بياناتك محفوظة على هذا الهاتف فقط، ولا تُرسل إلى أي خادم. حذف التطبيق يحذفها.", 18, "#cdd6ff", true)
 			btn(p, Rect2(580, 160, 310, 62), "حفظ الآن", "green", func(): Game.save(); toast("تم الحفظ", "check"), "check", 22)
-			btn(p, Rect2(580, 240, 310, 62), "حذف كل بياناتي", "red", func(): dialog("حذف البيانات", "سيُحذف تقدمك وصورك نهائياً ولا يمكن التراجع.", [["إلغاء", "green", Callable()], ["حذف نهائي", "red", func(): Game.wipe(); Nav._stack.clear(); Nav.go("splash", {}, false)]]), "trash-2", 22)
+			btn(p, Rect2(580, 320, 310, 62), "حذف التسجيلات الصوتية", "navy", func(): Mic.wipe(); toast("حُذفت كل التسجيلات", "check"), "mic-off", 20)
+			btn(p, Rect2(580, 240, 310, 62), "حذف كل بياناتي", "red", func(): dialog("حذف البيانات", "سيُحذف تقدمك وصورك وتسجيلاتك نهائياً ولا يمكن التراجع.", [["إلغاء", "green", Callable()], ["حذف نهائي", "red", func(): Game.wipe(); Nav._stack.clear(); Nav.go("splash", {}, false)]]), "trash-2", 22)
 		5:
 			img(p, Rect2(300, 10, 320, 180), "art/logo.png")
 			label(p, Rect2(40, 200, 840, 40), "WHSTO Adventure  %s" % ProjectSettings.get_setting("application/config/version"), 24)

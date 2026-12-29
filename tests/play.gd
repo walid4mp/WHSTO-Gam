@@ -1,6 +1,7 @@
 extends Node
 ## Rule checks plus a bot that plays every stage, the boss and the minigames.
-## Run: godot --headless --path . --fixed-fps 60 res://tests/play.tscn [-- class]
+## Run: godot --headless --path . --fixed-fps 60 res://tests/play.tscn [-- class first last level]
+## first and last are region numbers 0..9, so the run can be split; "war" as first plays the war mode.
 
 var fails := 0
 
@@ -16,17 +17,26 @@ func _ready() -> void:
 	var keep := {}
 	for p in [Game.PATH]:
 		if FileAccess.file_exists(p): keep[p] = FileAccess.get_file_as_string(p)
-	_rules()
+	if OS.get_cmdline_user_args().size() < 2:
+		_rules()
+		await _mic()
 	var a := OS.get_cmdline_user_args()
 	Game.s = Game._fresh()
 	Game.s.name = "اختبار"; Game.s.birth = 1995
 	Game.s.cls = a[0] if a.size() > 0 else "warrior"
 	Game.s.friends = {"khaled": 20}; Game.s.party = ["khaled"]
-	for r in ["forest", "desert", "ice", "cave"]:
-		for st in [1, 2]: await _stage(r, st)
-	await _stage("fortress", 1)
-	ok(Game.s.achv.has("boss"), "boss achievement")
-	for g in ["race", "dance", "jump", "pie"]: await _mini(g)
+	if a.size() > 3: Game.s.lvl = int(a[3])
+	if a.size() > 1 and a[1] == "war":
+		await _war(a[2])
+	else:
+		var lo := int(a[1]) if a.size() > 1 else 0
+		var hi := int(a[2]) if a.size() > 2 else 9
+		for q in range(lo, hi + 1):
+			var id: String = Game.REGIONS[q].id
+			for st in ([1] if id == "fortress" else [1, 2, 3]): await _stage(id, st)
+		if hi == 9: ok(Game.s.achv.has("boss"), "boss achievement")
+	if a.size() < 2:
+		for g in ["race", "dance", "jump", "pie"]: await _mini(g)
 	for p in keep:
 		var f := FileAccess.open(p, FileAccess.WRITE); f.store_string(keep[p])
 	print("FAILS ", fails)
@@ -55,7 +65,42 @@ func _rules() -> void:
 	Game.s.name = "حفظ"; Game.s.coins = 777; Game.save()
 	Game.s = Game._fresh(); Game.load_save()
 	ok(Game.s.coins == 777 and Game.s.name == "حفظ" and Game.s.blocked.has("sara"), "save and load")
+	# A save from 0.1.0 has no weapon and may hold old skins.
+	var old := Game._fresh()
+	old.erase("weapon"); old.stats.erase("waves"); old.inv.erase("w_pistol")
+	old.name = "قديم"; old.inv.o_fire = 1; old.outfit = "o_fire"; old.done = {"forest1": 1, "cave1": 1}
+	var f := FileAccess.open(Game.PATH, FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close()
+	Game.s = Game._fresh(); Game.load_save()
+	ok(Game.s.outfit == "o_fire" and Game.weapon() == "w_sword" and int(Game.s.stats.waves) == 0, "old save opens")
+	ok(Game.count("w_pistol") == 1, "old save gets the free pistol")
+	ok(Game.region_open(Game.region("cave")) and not Game.region_open(Game.region("volcano")), "old progress keeps regions open")
+	for g in Game.REGIONS:
+		for m in g.mobs: ok(preload("res://scripts/screens/adventure.gd").MOB.has(m), "monster exists: " + m)
+	Game.s.coins = 99999
+	for id in Game.ITEMS:
+		if Game.ITEMS[id].cat == "weapon" and Game.ITEMS[id].price > 0: Game.buy(id)
+	ok(Game.weapons().size() == 15, "own %d weapons" % Game.weapons().size())
+	ok(Game.s.achv.has("arms"), "weapons achievement")
+	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 22050
+	var pcm := PackedByteArray(); pcm.resize(20000); w.data = pcm
+	var vp := Mic.save_note(w)
+	ok(vp != "" and Mic.play_file(vp, 1.5), "voice note saves and plays")
+	Mic.wipe(); ok(not FileAccess.file_exists(vp), "voice notes are wiped")
+	Game.s = Game._fresh()
 	ok(Game.daily().size() == 3, "three daily tasks")
+
+## Feeds a sound file through the same path as the microphone.
+func _mic() -> void:
+	Mic.record(load("res://assets/audio/roar.wav"))
+	var top := 0.0
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 700:
+		await get_tree().process_frame
+		top = maxf(top, Mic.level)
+	var w := Mic.finish()
+	ok(w != null and w.get_length() > 0.3 and w.get_length() < 1.2, "recording has sound, %.2f s" % (w.get_length() if w else 0.0))
+	ok(top > 0.35, "level meter reacts, %.2f" % top)
+	ok(not Mic.on, "microphone closes after recording")
 
 func _open(n: String, a := {}) -> Screen:
 	Nav.go(n, a)
@@ -64,6 +109,7 @@ func _open(n: String, a := {}) -> Screen:
 
 func _stage(r: String, st: int) -> void:
 	var tries := 0
+	_shop()
 	while tries < 3:
 		tries += 1
 		var g = await _open("adventure", {"region": r, "stage": st})
@@ -83,6 +129,35 @@ func _stage(r: String, st: int) -> void:
 		for i in 90: await get_tree().process_frame
 	ok(false, "%s-%d not won" % [r, st])
 
+## Buys the strongest weapon the bot can afford, as a player would.
+func _shop() -> void:
+	var dps := func(id): return Game.ITEMS[id].dmg * Game.ITEMS[id].get("n", 1) / Game.ITEMS[id].cd
+	for id in Game.ITEMS:
+		var it: Dictionary = Game.ITEMS[id]
+		if it.cat == "weapon" and it.price > 0 and Game.count(id) == 0 and it.price <= Game.s.coins and dps.call(id) > dps.call(Game.weapon()) * 1.15:
+			Game.buy(id)
+			Game.s.weapon = id
+			print("  bought ", id, ", coins left ", Game.s.coins)
+	if Game.count("potion") < 3 and Game.s.coins > 100: Game.buy("potion")
+
+func _war(r: String) -> void:
+	if OS.get_cmdline_user_args().size() > 4: Game.s.coins = int(OS.get_cmdline_user_args()[4])
+	_shop()
+	var g = await _open("adventure", {"region": r, "war": true})
+	g.pad.set_process(false)
+	var f := 0
+	var seen := false
+	while not g.over and f < 60 * 420:
+		f += 1
+		seen = seen or g.boss != null
+		if f % 900 == 0: g.battle_cry()
+		if f % 600 == 0:
+			for w in g.pad.btns: g.pad.btns[w].cd = 0
+		for id in g.pad.btns: g.pad.btns[id].cd = maxf(0, g.pad.btns[id].cd - 1 / 60.0)
+		_bot(g, g.pad)
+		await get_tree().process_frame
+	ok(g.wave >= 5 and seen, "war %s: wave %d after %ds, boss seen %s, %d kills, over %s" % [r, g.wave, f / 60, seen, g.kills, g.over])
+
 func _bot(g, pad: Pad) -> void:
 	var near = null
 	for f in g.foes:
@@ -98,11 +173,15 @@ func _bot(g, pad: Pad) -> void:
 		if absf(dx) < 250 and g.zones.is_empty():
 			g.pl.face = 1 if dx > 0 else -1
 			for k in ["star", "skill", "attack"]: pad._fire(k)
-	elif near and absf(near.position.x - g.pos.x) < (300 if Game.CLASSES[Game.s.cls].ranged else 100):
+	elif near and absf(near.position.x - g.pos.x) < (300 if Game.ITEMS[g.wid].kind != "melee" else 100):
 		g.pl.face = 1 if near.position.x > g.pos.x else -1
 		pad.dir = 0.0
 		for k in ["attack", "skill"]: pad._fire(k)
 	elif g.kills < g.need and g.pos.x > g.length - 150 and near: pad.dir = signf(near.position.x - g.pos.x)
+	elif g.war and near: pad.dir = signf(near.position.x - g.pos.x)
+	if g.war:      # jump over shots, as a player would
+		for q in g.eshots:
+			if g.on_floor and absf(q.p.x - g.pos.x) < 110 and signf(q.v.x) == signf(g.pos.x - q.p.x) and q.p.y > g.pos.y - 90: pad._fire("jump")
 	if g.hp < g.mhp * 0.4: pad._fire("potion")
 	if pad.dir != 0 and not g.boss:
 		var ahead: float = g.pos.x + pad.dir * 46

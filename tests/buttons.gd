@@ -11,6 +11,14 @@ func _ready() -> void:
 	Game.get_tree().root.add_child.call_deferred(self)
 	await tree_entered
 	var jobs := [["login", {}], ["character_select", {}], ["main_menu", {}], ["world_map", {}], ["lobby", {}], ["friends", {}], ["chat", {"id": "sara"}], ["chat", {"id": "group"}], ["love", {}], ["love", {"p": 1}], ["store", {}], ["inventory", {}], ["profile", {}], ["settings", {}], ["events", {}], ["minigames", {}], ["place", {"id": "plaza"}], ["place", {"id": "house"}], ["date", {"id": "garden", "p": 1}], ["adventure", {"region": "forest", "stage": 1}]]
+	jobs += [["world_map", {"tab": 1}], ["world_map", {"tab": 2}], ["store", {"tab": 1}], ["store", {"tab": 2}], ["store", {"tab": 4}], ["adventure", {"region": "city", "war": true}]]
+	# Optional: "-- part parts" runs one share of the screens.
+	var a := OS.get_cmdline_user_args()
+	if a.size() > 1:
+		var mine := []
+		for q in jobs.size():
+			if q % int(a[1]) == int(a[0]): mine.append(jobs[q])
+		jobs = mine
 	for j in jobs:
 		var i := 0
 		while true:

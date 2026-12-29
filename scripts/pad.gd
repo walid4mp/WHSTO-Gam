@@ -4,7 +4,7 @@ extends Control
 
 signal hit(id: String)
 
-const KEYS := {"jump": KEY_SPACE, "attack": KEY_J, "skill": KEY_K, "star": KEY_L, "dash": KEY_SHIFT}
+const KEYS := {"jump": KEY_SPACE, "attack": KEY_J, "skill": KEY_K, "star": KEY_L, "dash": KEY_SHIFT, "swap": KEY_Q}
 var stick := true
 var stick_at := Vector2(140, 446)
 var dir := 0.0
@@ -19,7 +19,7 @@ func _ready() -> void:
 	size = Vector2(1280, 576)
 
 func add(id: String, at: Vector2, r: float, icon: String, col: String, cd := 0.0, text := "") -> void:
-	btns[id] = {"at": at, "r": r, "icon": load("res://assets/icons/%s.svg" % icon), "col": Color(col), "cd": 0.0, "max": cd, "text": text, "held": false}
+	btns[id] = {"at": at, "r": r, "icon": load("res://assets/icons/%s.svg" % icon), "col": Color(col), "cd": 0.0, "max": cd, "text": text, "held": false, "auto": false}
 
 func held(id: String) -> bool:
 	return btns.has(id) and btns[id].held
@@ -68,9 +68,10 @@ func _move(p: Vector2) -> void:
 func _process(d: float) -> void:
 	for id in btns:
 		btns[id].cd = maxf(0, btns[id].cd - d)
+		if btns[id].held and btns[id].auto and btns[id].cd <= 0.0: _fire(id)
 		if KEYS.has(id):
 			var k := Input.is_physical_key_pressed(KEYS[id])
-			if k and not _keys.get(id, false):
+			if k and (btns[id].auto or not _keys.get(id, false)):
 				_fire(id)
 			_keys[id] = k
 	if _sf < 0 and stick:
