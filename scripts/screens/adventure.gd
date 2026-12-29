@@ -861,6 +861,15 @@ func _kill(f: Foe) -> void:
 	burst(f.box().get_center(), ["#ffc83a", "#ffffff", f.tint()], 70 if b else 18, world)
 	Snd.sfx("boom" if b else VOICE[f.kind], 1.0 if b else randf_range(0.9, 1.25))
 	for i in 12 if b else 3: coins.append(Vector2(clampf(f.position.x + (i - (5.5 if b else 1.0)) * 24, 40, length - 20), minf(f.position.y, GY) - 30))
+	var fall := Fallen.new()
+	fall.tex = f._tex
+	fall.fly = f.fly()
+	fall.big = f.size()
+	fall.face = f.face
+	fall.position = f.position
+	fall.vel = Vector2(-f.face * (60.0 if b else 150.0), -90.0 if b else -200.0)
+	fall.floor_y = maxf(GY, f.position.y) if fall.fly else f.position.y
+	f.get_parent().add_child(fall)
 	f.queue_free()
 	if b:
 		boss = null
@@ -1830,12 +1839,22 @@ class Foe extends Node2D:
 	var rise := 0.0
 	var _t := randf() * 9.0
 	var _tex: Texture2D
+	var _walk := randf() * 10.0   # frames of the step, driven by the distance covered
+	var _last := ""
+	var _since := 9.0             # time in the present state
+	var _after := 0.0             # a boss holds the end of a blow for a moment
 	func _ready() -> void:
-		if kind == "boss": _tex = load("res://assets/art/golem.png") if sheet == "golem" else load("res://assets/mobs/b_%s.webp" % sheet)
-		elif m.ai == "hop": _tex = load("res://assets/art/slime_%s.png" % kind)
-		else: _tex = load("res://assets/mobs/m_%s.webp" % kind)
+		_tex = load("res://assets/mobs/%s_%s.webp" % ["b", sheet] if kind == "boss" else "res://assets/mobs/m_%s.webp" % kind)
 	func tint() -> String:
 		return m.get("tint", "#8d93c6")
+	## How much bigger than its picture each monster is drawn, so that it fills its hit box.
+	const SIZE := {"yeti": 1.42, "rocky": 1.42, "robot": 1.36, "orc": 1.32, "goblin": 1.3, "monkey": 1.3, "ginger": 1.3, "brute": 1.28, "knight": 1.14, "alien": 1.1, "spider": 1.0, "scorpion": 1.0, "crab": 1.05, "green": 1.0, "purple": 1.0, "ice": 1.0, "fire": 1.0, "ghost": 1.05, "imp": 1.15, "cupcake": 1.1, "ufo": 1.25}
+	## Flying monsters are drawn a little lower, on the middle of the hit box.
+	const SINK := {"bat": 35.0, "imp": 17.0, "drone": 34.0, "parrot": 32.0, "piranha": 37.0, "jelly": 0.0, "cupcake": 14.0, "ufo": 42.0}
+	const BIG := {"dragon": 1.95, "ice": 1.95, "scorpion": 2.0, "kraken": 2.1, "ghost": 2.1, "bones": 2.1, "alien": 2.1}
+	func size() -> float:
+		if kind == "boss": return BIG.get(sheet, 2.25)
+		return SIZE.get(kind, 1.2)
 	func fly() -> bool:
 		return m.get("ai", "").contains("fly")
 	func box() -> Rect2:
@@ -1844,36 +1863,47 @@ class Foe extends Node2D:
 		_t += d
 		flash = maxf(0, flash - d * 6)
 		cold = maxf(0, cold - d)
+		var now := _mode()
+		if now != _last:
+			if kind == "boss" and now == "wait" and _last != "": _after = 0.28
+			_last = now
+			_since = 0.0
+		_since += d
+		_after = maxf(0, _after - d)
+		_walk = fmod(_walk + (d * (20.0 if kind == "bat" else 14.0) if fly() else d * 7.0 if m.get("ai", "") == "hop" or m.get("spd", 1) == 0 else d * 8.0 if kind == "boss" else absf(vel.x) * d / 5.4), 10.0)
 		queue_redraw()
+	func _mode() -> String:
+		if kind != "boss": return str(st)
+		var par := get_parent().get_parent().get_parent()
+		return par.boss_mode if "boss_mode" in par else "wait"
+	## 0-9 move, 10-11 wind-up, 12-13 strike, 14 hit, 15 calm
+	func frame() -> int:
+		if kind == "boss":
+			if _last == "wait": return 13 if _after > 0 else int(_walk)
+			if _last == "air": return 12 if _since < 0.1 else 13
+			var par := get_parent().get_parent().get_parent()
+			return 12 if par.boss_t < 0.09 else 10 if _since < 0.14 else 11
+		if m.ai == "hop":
+			if not on_floor: return 13 if vel.y < 0 else 12
+			return 14 if flash > 0.35 else int(_walk)
+		match st:
+			1: return 10 if _since < 0.12 else 11
+			2: return 12 if _since < 0.06 else 13
+		if flash > 0.3: return 14
+		if st == 3 and _since < 0.14: return 13
+		return int(_walk) if fly() or absf(vel.x) > 8 or m.get("spd", 1) == 0 else 15
 	func _draw() -> void:
-		var tone := Color.WHITE.lerp(Color(2.4, 2.4, 2.4), flash)
+		var tone := Color.WHITE.lerp(Color(1.9, 1.9, 1.9), flash)
 		if cold > 0: tone *= Color(0.5, 0.85, 1.5)
 		elif burn > 0: tone *= Color(1.5, 0.75, 0.55)
-		var par := get_parent().get_parent().get_parent()
 		draw_set_transform(Vector2(0, 0 if kind == "boss" or not fly() else 392 - position.y), 0, Vector2(1, 0.2))
 		draw_circle(Vector2.ZERO, w * 0.52, Color(0, 0, 0, 0.26))
-		if kind == "boss" and sheet == "golem":
-			draw_set_transform(Vector2(0, -rise), 0, Vector2((1 if face <= 0 else -1), 1.0 + sin(_t * 2.2) * 0.015))
-			draw_texture_rect(_tex, Rect2(-168, -274, 336, 288), false, tone)
-		elif kind != "boss" and m.ai == "hop":
-			var k := clampf(-vel.y / 1500.0, -0.22, 0.25) if not on_floor else sin(_t * 5) * 0.05
-			draw_set_transform(Vector2.ZERO, 0, Vector2((1 - k), 1 + k))
-			draw_texture_rect(_tex, Rect2(-48, -76, 96, 83), false, tone)
-		else:
-			var u := _tex.get_width() / 640.0        # art pixels per unit
-			var fr := 0
-			var sc := 1.0
-			if kind == "boss":
-				sc = 1.95
-				var mode: String = par.boss_mode if "boss_mode" in par else "wait"
-				fr = int(_t * 7) % 6 if mode == "wait" else (7 if mode == "air" or par.boss_t < 0.18 else 6)
-			elif st == 1: fr = 6
-			elif st == 2: fr = 7
-			elif fly() or absf(vel.x) > 8: fr = int(_t * (11 if fly() else 4.0 + m.get("spd", 90) / 22.0)) % 6
-			var sq := 1.0 + sin(_t * 3) * 0.012
-			draw_set_transform(Vector2(randf_range(-1.5, 1.5) if st == 1 else 0.0, -rise), 0, Vector2(sc if face >= 0 else -sc, sc * sq))
-			var ox := -17.0 if fr == 7 else 0.0       # strike frames are drawn shifted to fit
-			draw_texture_rect_region(_tex, Rect2(-80 - ox, -150, 160, 160), Rect2((fr % 4) * 160 * u, (fr / 4) * 160 * u, 160 * u, 160 * u), tone)
+		draw_circle(Vector2.ZERO, w * 0.36, Color(0, 0, 0, 0.2))
+		var fr := frame()
+		var sc := size()
+		var sq := 1.0 + sin(_t * 2.6) * (0.012 if fr == 15 or kind == "boss" else 0.0)
+		draw_set_transform(Vector2(randf_range(-1.2, 1.2) if st == 1 else 0.0, SINK.get(kind, 0.0) - rise), 0, Vector2(sc if face >= 0 else -sc, sc * sq))
+		draw_texture_rect_region(_tex, Rect2(-100, -167, 200, 180), Fallen.cell(_tex, fr), tone)
 		draw_set_transform(Vector2.ZERO)
 		if st == 1:
 			draw_circle(Vector2(0, -h - 34), 13, Color("#17122e"))
@@ -1883,3 +1913,34 @@ class Foe extends Node2D:
 		if hp < mhp and kind != "boss":
 			draw_rect(Rect2(-32, -h - 20, 64, 9), Color("#17122e"))
 			draw_rect(Rect2(-30, -h - 18, 60 * maxf(0, hp / mhp), 5), Color("#ff4d5e"))
+
+
+## A beaten monster topples over and fades.
+class Fallen extends Node2D:
+	## The picture of a creature: 4 x 4 frames, each 200 x 180 units with the feet at (100, 167).
+	static func cell(t: Texture2D, i: int) -> Rect2:
+		var u := t.get_size() / 4.0
+		return Rect2(Vector2(i % 4, i / 4) * u, u)
+	var tex: Texture2D
+	var face := 1.0
+	var big := 1.0
+	var fly := false
+	var vel := Vector2.ZERO
+	var floor_y := 0.0
+	var _t := 0.0
+	var _a := 0.0
+	func _process(d: float) -> void:
+		_t += d
+		vel.y += 1100.0 * d
+		position += vel * d
+		if position.y >= floor_y:
+			position.y = floor_y
+			vel = Vector2(vel.x * 0.8, -vel.y * 0.25)
+		_a = minf(_a + d * (2.6 if big > 1.5 else 4.2), 1.45)
+		if _t > (1.5 if big > 1.5 else 0.8): queue_free()
+		queue_redraw()
+	func _draw() -> void:
+		var life := 1.5 if big > 1.5 else 0.8
+		var c := Color(0.8, 0.8, 0.85, clampf((life - _t) / 0.35, 0, 1))
+		draw_set_transform(Vector2(0, -14.0 * big * sin(_a)), -signf(face) * _a, Vector2(big if face >= 0 else -big, big))
+		draw_texture_rect_region(tex, Rect2(-100, -167, 200, 180), cell(tex, 14), c)

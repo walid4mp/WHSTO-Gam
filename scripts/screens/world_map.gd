@@ -34,8 +34,7 @@ func build() -> void:
 		dark.color = Color("#141d49")
 		add_to(dark, Rect2(0, 160, cw, 80), p)
 		var m := Mob.new()
-		m.tex = load("res://assets/art/golem.png") if g.boss == "golem" else load("res://assets/mobs/b_%s.webp" % g.boss)
-		m.whole = g.boss == "golem"
+		m.tex = load("res://assets/mobs/b_%s.webp" % g.boss)
 		m.modulate = Color.WHITE if open else Color(0.12, 0.1, 0.25)
 		m.position = Vector2(cw - 84, 148)
 		p.add_child(m)
@@ -81,14 +80,11 @@ func _region(g: Dictionary, open: bool, total: int) -> void:
 
 class Mob extends Node2D:
 	var tex: Texture2D
-	var whole := false
 	var _t := randf() * 5
 	func _process(d: float) -> void:
 		_t += d
 		queue_redraw()
 	func _draw() -> void:
-		if whole:
-			draw_texture_rect(tex, Rect2(-70, -110, 140, 120), false)
-			return
-		var f := int(_t * 6) % 6
-		draw_texture_rect_region(tex, Rect2(-70, -128, 140, 140), Rect2((f % 4) * 640, (f / 4) * 640, 640, 640))
+		var f := int(_t * 8) % 10
+		var u := tex.get_size() / 4.0
+		draw_texture_rect_region(tex, Rect2(-88, -138, 176, 158), Rect2(Vector2(f % 4, f / 4) * u, u))

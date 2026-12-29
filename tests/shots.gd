@@ -89,7 +89,7 @@ func _road(g, n: String) -> void:
 			"road_jungle", "road_pirate": if g.traps.any(func(t): return t.k == "gun" and t.x - g.pos.x < 420 and t.x > g.pos.x): return
 			"road_sea": if g.traps.any(func(t): return t.k == "bubble" and absf(t.x - g.pos.x) < 150): return
 			"road_mine": if g.traps.any(func(t): return t.has("art") and t.k == "saw" and absf(t.x - g.pos.x) < 330): return
-			"road_candy", "road_space": if g.pos.x > 1500 and g.foes.any(func(f): return absf(f.pos.x - g.pos.x) < 330): return
+			"road_candy", "road_space": if g.pos.x > 1500 and g.foes.any(func(f): return absf(f.position.x - g.pos.x) < 330): return
 			"road_fire": if g.traps.any(func(t): return t.k == "vent" and t.x - g.pos.x < 230 and t.x > g.pos.x and g.flame_on(t)): return
 
 func _dances() -> void:

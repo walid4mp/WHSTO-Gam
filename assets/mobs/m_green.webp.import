@@ -2,28 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6kf0b818qg6j"
-path="res://.godot/imported/slime_green.png-99a13ed0f466e36f07954668ecd0bcf7.ctex"
+uid="uid://jhiadha6fsaw"
+path="res://.godot/imported/m_green.webp-7c283d818f9cba78f7d49ecb87ae2e9b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/slime_green.png"
-dest_files=["res://.godot/imported/slime_green.png-99a13ed0f466e36f07954668ecd0bcf7.ctex"]
+source_file="res://assets/mobs/m_green.webp"
+dest_files=["res://.godot/imported/m_green.webp-7c283d818f9cba78f7d49ecb87ae2e9b.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

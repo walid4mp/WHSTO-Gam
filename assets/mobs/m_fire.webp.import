@@ -2,28 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://behua7kyie235"
-path="res://.godot/imported/slime_fire.png-3baec407f73682fb10715d9d803da2a0.ctex"
+uid="uid://bwxkjrl8wko6u"
+path="res://.godot/imported/m_fire.webp-9ecff185e6b28f91f5d6313db75b881e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/slime_fire.png"
-dest_files=["res://.godot/imported/slime_fire.png-3baec407f73682fb10715d9d803da2a0.ctex"]
+source_file="res://assets/mobs/m_fire.webp"
+dest_files=["res://.godot/imported/m_fire.webp-9ecff185e6b28f91f5d6313db75b881e.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
