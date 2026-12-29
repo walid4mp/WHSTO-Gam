@@ -33,7 +33,7 @@ def fortress_far():
     for i in range(150): x=r.uniform(0,PW);y=r.uniform(20,300);(abs(x-640)>270 or y<120) and put(T[r.randint(3)],x,y,f(A([x]),A([y]))[0],0,r.uniform(.6,1.2),margin=60)
 def fortress_mid():
     near('#6c5488',90,700,.45);gravemats();lights('#ffd8c8',3.2,58,38,'#8474b8',1.05);f=front(lambda x,y:fbm(x,y,200,4,4)*8);ground(f,-140,400,'gd',lambda X,Y,Z:mixc(['#4c4660','#3c4434'],[sstep(.1,.4,fbm(X,Y,90,4,8))]))
-    put(wall(1300,74,34,'#7c7290').mesh(),640,150,0,margin=2000);t=[tower(78,170,'#867c9a',None,1),tower(92,215,'#80769a','#54407c',5,flag='#d84060'),tower(70,150,'#867c9a',None,9)]
+    put(wall(1280,74,34,'#7c7290').mesh(),640,150,0,margin=2000);t=[tower(78,170,'#867c9a',None,1),tower(92,215,'#80769a','#54407c',5,flag='#d84060'),tower(70,150,'#867c9a',None,9)]
     for i,x in enumerate((110,430,860,1170)): put(t[(0,1,2,1)[i]].mesh(),x,140,0,0,(1,1,1.1,.85)[i])
     for x in(270,640,1015):
         g=Geo();a=np.linspace(0,1,10);X=np.r_[np.c_[-13+0*a,-3-1.5*np.sin(a*4),60-a*46],np.c_[13+0*a,-3-1.5*np.sin(a*4+.5),60-a*46]];i=np.arange(9);g.add(X,np.c_[i,i+1,i+11,i+10],'#a02c48','cloth');g.add(*tube([(-17,-3,61),(17,-3,61)],1.3,6),'#c8a040','metal');put(g.mesh(),x,130,8)

@@ -1555,7 +1555,7 @@ func _draw_layers() -> void:
 		for i in range(-2, 3): layers.draw_texture_rect(l[0], Rect2(x + i * 1280.0, -72, 1281, 720), false)
 
 func _draw_ground() -> void:
-	ground.draw_rect(Rect2(-1200, GY + 22, length + 2600, 700), Color(0.05, 0.03, 0.14, 0.72))   # pits are dark
+	ground.draw_rect(Rect2(-1200, GY + 22, length + 2600, 700), Color(0.05, 0.03, 0.14, 0.86))   # pits are dark
 	for s in segs:
 		var w: float = s[1] - s[0]
 		ground.draw_rect(Rect2(s[0] - 4, GY + 2, w + 8, 700), Color("#17122e"))
