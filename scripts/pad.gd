@@ -6,6 +6,7 @@ signal hit(id: String)
 
 const KEYS := {"jump": KEY_SPACE, "attack": KEY_J, "skill": KEY_K, "star": KEY_L, "dash": KEY_SHIFT, "swap": KEY_Q}
 var stick := true
+var auto := false       # the autopilot sets dir
 var stick_at := Vector2(140, 446)
 var dir := 0.0
 var btns := {}      # id -> {at, r, icon, col, cd, max, text, held}
@@ -74,7 +75,7 @@ func _process(d: float) -> void:
 			if k and (btns[id].auto or not _keys.get(id, false)):
 				_fire(id)
 			_keys[id] = k
-	if _sf < 0 and stick:
+	if _sf < 0 and stick and not auto:
 		dir = float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT))
 	queue_redraw()
 

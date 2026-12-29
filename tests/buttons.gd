@@ -12,6 +12,7 @@ func _ready() -> void:
 	await tree_entered
 	var jobs := [["login", {}], ["character_select", {}], ["main_menu", {}], ["world_map", {}], ["lobby", {}], ["friends", {}], ["chat", {"id": "sara"}], ["chat", {"id": "group"}], ["love", {}], ["love", {"p": 1}], ["store", {}], ["inventory", {}], ["profile", {}], ["settings", {}], ["events", {}], ["minigames", {}], ["place", {"id": "plaza"}], ["place", {"id": "house"}], ["date", {"id": "garden", "p": 1}], ["adventure", {"region": "forest", "stage": 1}]]
 	jobs += [["world_map", {"tab": 1}], ["world_map", {"tab": 2}], ["store", {"tab": 1}], ["store", {"tab": 2}], ["store", {"tab": 4}], ["adventure", {"region": "city", "war": true}]]
+	jobs += [["store", {"tab": 3}], ["wheel", {}], ["missions", {}], ["gems", {}], ["random", {}], ["room", {}], ["place", {"id": "party"}], ["store", {"tab": 4, "p": 1}]]
 	# Optional: "-- part parts" runs one share of the screens.
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 1:

@@ -2,6 +2,7 @@ extends Node
 ## Microphone: level meter and short voice notes. Nothing leaves the phone.
 
 signal ready_changed(ok: bool)
+signal voice(b: PackedByteArray)      # live speech for a Wi-Fi room, 8 bit
 
 const DIR := "user://voice"
 const MAX_SECS := 15.0
@@ -9,6 +10,11 @@ var on := false            # listening
 var level := 0.0           # 0..1, smoothed
 var recording := false
 var secs := 0.0
+var streaming := false
+var _live := PackedByteArray()
+var _hold := 0.0
+var _acc := 0.0
+var _n := 0
 var _cap := AudioEffectCapture.new()
 var _in := AudioStreamPlayer.new()
 var _out := AudioStreamPlayer.new()
@@ -46,6 +52,8 @@ func start(source: AudioStream = null) -> void:
 
 func stop() -> void:
 	if not on: return
+	streaming = false
+	_live.clear()
 	_in.stop()
 	_in.stream = null
 	on = false
@@ -98,6 +106,33 @@ func wipe() -> void:
 	if d:
 		for f in d.get_files(): d.remove(f)
 
+func voice_rate() -> int:
+	return int(AudioServer.get_mix_rate() / 3)
+
+## 8-bit logarithmic samples keep quiet speech clear at half the size.
+static func squeeze(v: float) -> int:
+	var c := log(1.0 + 255.0 * minf(1, absf(v))) / log(256.0)
+	return clampi(int(round(c * 127.0)), 0, 127) + (128 if v < 0 else 0)
+
+static func expand(b: int) -> float:
+	var c := (b & 127) / 127.0
+	var v := (pow(256.0, c) - 1.0) / 255.0
+	return -v if b >= 128 else v
+
+func _stream(b: PackedVector2Array, d: float) -> void:
+	_hold = 0.35 if level > 0.07 else _hold - d        # sends only while someone speaks
+	for q in b:
+		_acc += (q.x + q.y) * 0.5
+		_n += 1
+		if _n == 3:
+			_live.append(squeeze(_acc / 3.0 * 1.6))
+			_acc = 0.0
+			_n = 0
+	if _live.size() >= 560:
+		for i in range(0, _live.size(), 1100):
+			if _hold > 0: voice.emit(_live.slice(i, i + 1100))
+		_live.clear()
+
 func _process(d: float) -> void:
 	if not on: return
 	var n := _cap.get_frames_available()
@@ -113,6 +148,7 @@ func _process(d: float) -> void:
 				_data.encode_s16(at, int(clampf(v * 1.6, -1, 1) * 32767))
 		_odd = (n % 2 == 1) != _odd
 		level = maxf(lerpf(level, 0, minf(1, d * 8)), minf(1.0, sqrt(sum / maxf(1, n / 2.0)) * 4.0))
+		if streaming: _stream(b, d)
 	if recording:
 		secs += d
 

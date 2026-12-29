@@ -13,6 +13,8 @@ const H := 576.0
 var root: Control
 var bgr: TextureRect
 var _coins: Label
+var _gems: Label
+var show_gems := true
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -79,11 +81,22 @@ func coin_box(x := 22.0, y := 14.0) -> void:
 	add_to(p, Rect2(x, y, 150, 42), root)
 	coin(p, Vector2(24, 21))
 	_coins = label(p, Rect2(42, 0, 100, 41), "", 22)
+	if show_gems:
+		var g := Panel.new()
+		g.add_theme_stylebox_override("panel", box("#0b1130e0", "#5870cf", 22, 2))
+		add_to(g, Rect2(x + 158, y, 124, 42), root)
+		img(g, Rect2(8, 6, 30, 30), "props/p_gem.webp")
+		_gems = label(g, Rect2(38, 0, 52, 41), "", 20, "#9ff0ff")
+		var b := Button.new(); b.flat = true; b.focus_mode = FOCUS_NONE
+		img_icon(g, Rect2(92, 9, 24, 24), "plus", "#5cff9a")
+		add_to(b, Rect2(0, 0, 124, 42), g)
+		b.pressed.connect(func(): Snd.sfx("click"); if Nav.current != "gems": Nav.go("gems"))
 	_refresh_coins()
 
 func _refresh_coins() -> void:
 	if is_instance_valid(_coins):
 		_coins.text = str(int(Game.s.coins))
+	if is_instance_valid(_gems): _gems.text = str(int(Game.s.gems))
 
 func coin(parent: Node, at: Vector2, r := 13.0) -> void:
 	var c := Coin.new()
@@ -335,6 +348,26 @@ func dialog(t: String, body: String, acts: Array, portrait := "") -> CanvasLayer
 			if a[2].is_valid():
 				a[2].call(), "", 22)
 	return lay
+
+## A grid of choices: options are [text, icon, colour, callable]; more is an optional [text, callable].
+func pick(t: String, options: Array, more := []) -> void:
+	var lay := CanvasLayer.new()
+	lay.layer = 40
+	add_child(lay)
+	var sh := ColorRect.new()
+	sh.color = Color(0.03, 0.02, 0.1, 0.72)
+	sh.set_anchors_preset(PRESET_FULL_RECT)
+	lay.add_child(sh)
+	var rows := maxi(1, ceili(options.size() / 3.0))
+	var h := 146.0 + rows * 70
+	var p := panel(lay, Rect2(get_viewport_rect().size / 2 - Vector2(380, h / 2), Vector2(760, h)), "#1a1150fa", "#a77bff", 24)
+	label(p, Rect2(20, 8, 720, 46), t, 27, "#ffd77a")
+	if options.is_empty(): label(p, Rect2(20, 58, 720, 60), "لا شيء بعد. اشترِ من المتجر", 20)
+	for i in options.size():
+		var o: Array = options[i]
+		btn(p, Rect2(506 - (i % 3) * 244, 60 + (i / 3) * 70, 236, 60), o[0], o[2], func(): lay.queue_free(); o[3].call(), o[1], 18)
+	btn(p, Rect2(390 if not more.is_empty() else 270, h - 72, 220, 54), "إغلاق", "navy", lay.queue_free, "x", 20)
+	if not more.is_empty(): btn(p, Rect2(150, h - 72, 220, 54), more[0], "green", more[1], "store", 20)
 
 func actor_at(parent: Node, a: Actor, at: Vector2, sc := 1.0) -> Actor:
 	a.position = at

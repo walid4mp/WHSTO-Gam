@@ -11,6 +11,8 @@ const HEADS := {"hero": [66, false, 34, 1.0], "sara": [74, false, 38, 0.98], "za
 	"nini": [68, true, 36, 1.0], "archer": [64, false, 34, 0.95], "mage": [64, false, 34, 0.9], "rogue": [64, false, 34, 0.86]}
 const ARMS := {"sara": "w_pistol", "reem": "w_axe", "nini": "w_laser", "zaki": "w_rifle", "khaled": "w_hammer"}
 const GRIP := Vector2(30, 22)
+const BODY := Vector2(1.1, 1.2)      # taller body and smaller head than the source art
+const HEAD := 0.8
 
 var who := "hero"
 var anim := "idle"
@@ -26,6 +28,7 @@ var outfit := ""
 var hat := ""
 var flash := 0.0
 var pie := 0.0
+var talk := 0.0           # 0..1, shows voice waves next to the mouth
 var speed := 1.0
 var _head: Texture2D
 var _hat: Texture2D
@@ -115,6 +118,42 @@ func _draw() -> void:
 			var k := int(floorf(t * 4.0))
 			hl = Vector2(-31, -92) if k % 2 == 0 else Vector2(-31, -46); hr = Vector2(31, -46) if k % 2 == 0 else Vector2(31, -92)
 			tilt = 0.16 if k % 4 < 2 else -0.16
+		"d_clap":
+			var q := absf(sin(t * 7.0)); hl = Vector2(4 - q * 26, -70 - q * 6); hr = Vector2(12 + q * 22, -70 - q * 6); bob = -q * 4; tilt = sin(t * 3.5) * 0.12
+		"d_floss":
+			var q := sin(t * 11.0); hl = Vector2(-10 + q * 22, -42); hr = Vector2(12 + q * 22, -42); lean = -q * 7; tilt = q * 0.06
+		"d_moon":
+			var q := t * 6.0; fl = Vector2(sin(q) * 16, 0); fr = Vector2(-sin(q) * 16, -maxf(0, cos(q)) * 5); lean = 7; hl = Vector2(-20, -50 + sin(q) * 5); hr = Vector2(20, -50 - sin(q) * 5); tilt = -0.08
+		"d_spin":
+			hl = Vector2(-34, -72); hr = Vector2(34, -72); fr = Vector2(4, -12); face = 1 if fmod(t, 0.44) < 0.22 else -1
+		"d_disco":
+			var k := int(floorf(t * 3.2)) % 2 == 0; hr = Vector2(32, -106) if k else Vector2(-6, -44); hl = Vector2(-16, -48); lean = 7 if k else -5; tilt = 0.14 if k else -0.1
+		"d_shuffle":
+			var q := t * 13.0; fl = Vector2(-9 + sin(q) * 14, -maxf(0, cos(q)) * 12); fr = Vector2(9 - sin(q) * 14, -maxf(0, -cos(q)) * 12); bob = -absf(cos(q)) * 5; hl = Vector2(-22, -56 + sin(q) * 9); hr = Vector2(24, -56 - sin(q) * 9)
+		"d_dabke":
+			var q := t * 6.0; hl = Vector2(-34, -76); hr = Vector2(34, -76); fr = Vector2(14, -maxf(0, sin(q)) * 24); fl = Vector2(-6, 0); bob = -absf(sin(q)) * 5; lean = sin(q * 0.5) * 6
+		"d_victory":
+			var q := t * 5.0; hl = Vector2(-20 + sin(q) * 4, -106); hr = Vector2(22 + sin(q) * 4, -106); fr = Vector2(10, -maxf(0, sin(q * 2)) * 16); fl = Vector2(-10, -maxf(0, -sin(q * 2)) * 16); bob = -absf(sin(q * 2)) * 9; tilt = sin(q) * 0.12
+		"x_five":
+			var q := pow(maxf(0, sin(t * 4.0)), 0.6); hr = Vector2(16 + q * 13, -52 - q * 48); hl = Vector2(-16, -48); bob = -q * 5
+		"x_mirror":
+			var q := t * 4.5; hr = Vector2(27, -74 + sin(q) * 26); hl = Vector2(-27, -74 - sin(q) * 26); lean = sin(q) * 6; fr = Vector2(9 + maxf(0, sin(q)) * 10, 0)
+		"x_train":
+			var q := t * 8.0; hr = Vector2(31, -74); hl = Vector2(27, -70); fl = Vector2(-8 + sin(q) * 8, -maxf(0, cos(q)) * 9); fr = Vector2(8 - sin(q) * 8, -maxf(0, -cos(q)) * 9); bob = -absf(cos(q)) * 4
+		"x_spin":
+			var q := t * 10.0; hr = Vector2(31, -66); hl = Vector2(-24, -84); fl = Vector2(sin(q) * 13, -maxf(0, cos(q)) * 9); fr = Vector2(-sin(q) * 13, -maxf(0, -cos(q)) * 9)
+		"x_bump":
+			var q := sin(t * 6.0); lean = q * 11; bob = -absf(q) * 4; hl = Vector2(-22, -58 - q * 12); hr = Vector2(22, -58 + q * 12)
+		"l_hands":
+			hr = Vector2(27, -50 + sin(t * 2.0) * 2); tilt = 0.06
+		"l_hug":
+			hr = Vector2(27, -64); hl = Vector2(24, -54); lean = 5; tilt = 0.14 + sin(t * 1.6) * 0.03
+		"l_kiss":
+			var q := smoothstep(0.0, 1.0, sin(t * 1.5) * 0.5 + 0.5); hr = Vector2(25, -58); hl = Vector2(20, -50); lean = 4 + q * 5; tilt = 0.05 + q * 0.12
+		"l_blush":
+			hr = Vector2(24, -56); hl = Vector2(-15, -40); tilt = -0.1 + sin(t * 1.5) * 0.03
+		"l_waltz":
+			var q := t * 3.0; hr = Vector2(29, -86); hl = Vector2(22, -58); fl = Vector2(-8 + sin(q) * 7, -maxf(0, cos(q)) * 6); fr = Vector2(8 - sin(q) * 7, -maxf(0, -cos(q)) * 6); lean = sin(q) * 3; bob = -absf(sin(q)) * 2
 		"wave":
 			hr = Vector2(31 + sin(t * 14.0) * 7, -101)
 		"laugh":
@@ -144,7 +183,7 @@ func _draw() -> void:
 	var back := f * Color(0.76, 0.74, 0.86)
 	draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.24))
 	draw_circle(Vector2.ZERO, 27, Color(0, 0, 0, 0.28))
-	_m = Transform2D(Vector2(face, 0), Vector2(0, 1), Vector2.ZERO)
+	_m = Transform2D(Vector2(face * BODY.x, 0), Vector2(0, BODY.y), Vector2.ZERO)
 	if hat == "h_wings" and _hat:
 		var g := 1.0 + sin(t * 5.0) * 0.08
 		draw_set_transform_matrix(_m)
@@ -158,8 +197,8 @@ func _draw() -> void:
 	_part("torso", sh, atan2(-lean * 0.75, 37) * 0.8, f)
 	var hh: float = H[0]
 	var hw := hh * _head.get_width() / float(_head.get_height())
-	draw_set_transform_matrix(_m * Transform2D(tilt, sh + Vector2(2, -1)) * Transform2D(Vector2(-1 if H[1] else 1, 0), Vector2(0, 1), Vector2.ZERO))
-	draw_texture_rect(_head, Rect2(-hw / 2, -hh + 7, hw, hh), false, f)
+	draw_set_transform_matrix(_m * Transform2D(tilt, sh + Vector2(2, -1)) * Transform2D(Vector2((-HEAD if H[1] else HEAD) / BODY.x, 0), Vector2(0, HEAD / BODY.y), Vector2.ZERO))
+	draw_texture_rect(_head, Rect2(-hw / 2, -hh + 9, hw, hh), false, f)
 	if hat == "h_crown" and _hat:
 		draw_texture_rect(_hat, Rect2(-20, -hh - 12, 42, 29), false)
 	if pie > 0.0:
@@ -169,8 +208,8 @@ func _draw() -> void:
 		draw_circle(c - Vector2(0, 6), 5, Color("#e8324a"))
 	if hat != "h_crown":
 		var k: float = H[3] * hw / 74.0
-		var hp := Vector2(2, -1) + Vector2(1, -H[2]).rotated(tilt)
-		_part("hat", sh + hp, tilt, f, Vector2(k, k))
+		var hp := Vector2(2, -1) + Vector2(1, -(H[2] - 2) * HEAD / BODY.y).rotated(tilt)
+		_part("hat", sh + hp, tilt, f, Vector2(k * HEAD / BODY.x, k * HEAD / BODY.y))
 	if weapon != "":
 		draw_set_transform_matrix(_m * Transform2D(wa, hr))
 		draw_texture_rect(_wt, Rect2(-GRIP, Vector2(110, 44)), false, f)
@@ -179,8 +218,11 @@ func _draw() -> void:
 			draw_circle(Vector2(tip + 8, -3), 15, Color(1, 0.7, 0.2, 0.5))
 			draw_colored_polygon(PackedVector2Array([Vector2(tip, -12), Vector2(tip + 30, -3), Vector2(tip, 6), Vector2(tip + 7, -3)]), Color("#fff3b0"))
 	_limb("uarm", "farm", sh + Vector2(10, 10), hr, 15, 17, 1, f, true)
+	if talk > 0.04:
+		draw_set_transform_matrix(Transform2D(Vector2(face, 0), Vector2(0, 1), Vector2.ZERO))
+		for i in 3: draw_arc(Vector2(22, -106), 9 + i * 8, -0.7, 0.7, 10, Color(0.45, 1, 0.6, clampf(talk * 2.4 - i * 0.45, 0, 1)), 3.5, true)
 	if anim == "heart":
-		draw_set_transform(Vector2(face * 8, -68 + sin(t * 6) * 3), 0, Vector2.ONE * (1.0 + sin(t * 6) * 0.12))
+		draw_set_transform(Vector2(face * 9, -80 + sin(t * 6) * 3), 0, Vector2.ONE * (1.0 + sin(t * 6) * 0.12))
 		draw_colored_polygon(heart_shape(13), Color("#ff4f8e"))
 	draw_set_transform(Vector2.ZERO)
 

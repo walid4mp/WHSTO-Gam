@@ -16,8 +16,9 @@ func build() -> void:
 	btn(b, Rect2(330, 102, 240, 56), "شارك الآن", "gold", Nav.go.bind(g), "play", 24)
 	var t := panel(root, Rect2(500, 258, 750, 300))
 	label(t, Rect2(0, 6, 750, 34), "مهام اليوم", 24, "#ffd77a")
+	btn(t, Rect2(12, 4, 170, 38), "كل المهام", "purple", Nav.go.bind("missions"), "", 17)
 	var d := Game.daily()
-	for i in d.size():
+	for i in mini(3, d.size()):
 		var k: String = d[i]
 		var q: Array = Game.TASKS[k]
 		var v := mini(int(Game.s.tasks.get(k, 0)), q[1])
@@ -49,8 +50,7 @@ func build() -> void:
 func _claim(k: String, ok: bool) -> void:
 	if not ok:
 		toast("أكمل المهمة أولاً", "info"); return
-	Game.s.claimed.append(k)
-	Game.add_coins(Game.TASKS[k][2])
-	Game.save()
+	if not Game.claim_day(k):
+		return
 	Snd.sfx("win")
 	rebuild()

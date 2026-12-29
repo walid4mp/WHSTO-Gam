@@ -19,11 +19,11 @@ func _ready() -> void:
 	s.done = {"forest1": 3, "forest2": 2, "desert1": 1, "desert2": 1, "ice1": 1, "ice2": 2, "cave1": 1, "cave2": 1}
 	s.achv = ["first", "social"]; s.settings.romance = true; s.love.pref = "all"
 	var jobs := [["splash", {}], ["login", {}], ["character_select", {}], ["main_menu", {}], ["world_map", {}], ["lobby", {}], ["friends", {}], ["chat", {"id": "sara"}], ["chat", {"id": "group"}, "chat_group"], ["love", {}], ["store", {}], ["inventory", {}], ["profile", {}], ["settings", {}], ["events", {}], ["minigames", {}], ["place", {"id": "plaza"}], ["place", {"id": "cafe"}, "place_cafe"],
-		["adventure", {"region": "forest", "stage": 1}], ["adventure", {"region": "ice", "stage": 2}, "adventure_ice"], ["adventure", {"region": "fortress", "stage": 1}, "boss"], ["adventure", {"region": "forest", "war": true}, "war"], ["store", {"tab": 1}, "store_skins"], ["world_map", {"tab": 1}, "map_war"], ["adventure", {"region": "volcano", "stage": 3}, "boss_dragon"], ["adventure", {"region": "city", "war": true}, "fight_rifle"], ["adventure", {"region": "desert", "war": true}, "fight_rocket"], ["adventure", {"region": "grave", "war": true}, "fight_fire"], ["adventure", {"region": "grave", "stage": 3}, "boss_ghost"], ["chat", {"id": "sara"}, "chat_voice"], ["events", {}, "skins"], ["events", {}, "skins2"], ["race", {}], ["dance", {}], ["jump", {}], ["pie", {}], ["date", {"id": "beach"}], ["date", {"id": "restaurant"}, "date_restaurant"], ["love", {}, "love_couple"]]
+		["adventure", {"region": "forest", "stage": 1}], ["adventure", {"region": "ice", "stage": 2}, "adventure_ice"], ["adventure", {"region": "fortress", "stage": 1}, "boss"], ["adventure", {"region": "forest", "war": true}, "war"], ["store", {"tab": 1}, "store_skins"], ["world_map", {"tab": 1}, "map_war"], ["adventure", {"region": "volcano", "stage": 3}, "boss_dragon"], ["adventure", {"region": "city", "war": true}, "fight_rifle"], ["adventure", {"region": "desert", "war": true}, "fight_rocket"], ["adventure", {"region": "grave", "war": true}, "fight_fire"], ["adventure", {"region": "grave", "stage": 3}, "boss_ghost"], ["chat", {"id": "sara"}, "chat_voice"], ["events", {}, "skins"], ["events", {}, "skins2"], ["wheel", {}], ["missions", {}], ["gems", {}], ["random", {}], ["room", {}], ["events", {}, "skins3"], ["events", {}, "dances"], ["store", {"tab": 0}, "store_guns"], ["store", {"tab": 4}, "store_duo"], ["place", {"id": "party"}, "duo_friend"], ["date", {"id": "garden"}, "duo_love"], ["adventure", {"region": "forest", "stage": 2}, "road_cave"], ["adventure", {"region": "volcano", "stage": 1}, "road_maze"], ["adventure", {"region": "city", "stage": 1}, "road_saw"], ["adventure", {"region": "volcano", "stage": 2}, "road_fire"], ["race", {}], ["dance", {}], ["jump", {}], ["pie", {}], ["date", {"id": "beach"}], ["date", {"id": "restaurant"}, "date_restaurant"], ["love", {}, "love_couple"]]
 	for j in jobs:
 		var n: String = j[2] if j.size() > 2 else j[0]
 		if not only.is_empty() and not only.has(n): continue
-		if n in ["date", "date_restaurant", "love_couple"]:
+		if n in ["date", "date_restaurant", "love_couple", "duo_love", "store_duo"]:
 			s.love.partner = "sara"; s.love.since = int(Time.get_unix_time_from_system()) - 86400 * 4; s.love.memories = ["بداية القصة", "موعد على الشاطئ"]
 		# Skips drawing while waiting (slow without a GPU); needs --fixed-fps, remove if GPU particles are added.
 		RenderingServer.render_loop_enabled = false
@@ -34,10 +34,21 @@ func _ready() -> void:
 			s.hat = "h_none"
 		if n == "chat_voice": s.chats["sara"] = [["me", "مرحباً"], ["me", "", "user://voice/x.wav", 6.0, 1.0], ["sara", "وصلت رسالتك الصوتية!"]]
 		Nav.go(j[0], j[1])
-		var wait: float = {"race": 6.5, "dance": 5.0, "pie": 2.6, "boss": 2.9, "war": 8.0, "boss_dragon": 3.0, "adventure": 1.4, "adventure_ice": 1.4}.get(n, 0.9)
+		var wait: float = {"race": 6.5, "dance": 5.0, "random": 1.6, "pie": 2.6, "boss": 2.9, "war": 8.0, "boss_dragon": 3.0, "adventure": 1.4, "adventure_ice": 1.4}.get(n, 0.9)
 		await get_tree().create_timer(wait).timeout
 		if gun != "": await _fight(get_tree().current_scene)
-		if n.begins_with("skins"): _skins(n == "skins2")
+		if n.begins_with("skins"): _skins(int(n.right(1)) if n != "skins" else 1)
+		if n == "dances": _dances()
+		if n.begins_with("road_"): await _road(get_tree().current_scene, n)
+		if n == "duo_friend":
+			var g = get_tree().current_scene
+			g.npc[0].id = "khaled"
+			g.duo = {"n": g.npc[0], "kind": "x_five", "t": 0.0, "c": Vector2(640, 512)}
+			g.stop_b.visible = true
+			await get_tree().create_timer(0.4).timeout
+		if n == "duo_love":
+			get_tree().current_scene.kind = "l_hug"
+			await get_tree().create_timer(1.2).timeout
 		RenderingServer.render_loop_enabled = true
 		for i in 5: await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
@@ -46,14 +57,40 @@ func _ready() -> void:
 
 
 ## Every skin on a different head, half of them per picture.
-func _skins(second: bool) -> void:
+## Walks a road by autopilot until the wanted piece is on screen.
+func _road(g, n: String) -> void:
+	g.mhp = 9999.0; g.hp = 9999.0
+	g._set_auto(true)
+	for i in 60 * 90:
+		await get_tree().process_frame
+		if g.over: return
+		match n:
+			"road_cave": if g.caves[0][0] + 330 < g.pos.x: return
+			"road_maze": if g.gates[0].x0 + 330 < g.pos.x: return
+			"road_saw": if g.traps.any(func(t): return t.k == "saw" and absf(t.x - g.pos.x) < 150): return
+			"road_fire": if g.traps.any(func(t): return t.k == "vent" and t.x - g.pos.x < 230 and t.x > g.pos.x and g.flame_on(t)): return
+
+func _dances() -> void:
+	var sc: Screen = get_tree().current_scene
+	for c in sc.root.get_children(): c.queue_free()
+	var solo := Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "dance")
+	for i in solo.size():
+		var a := sc.actor_at(sc.root, Actor.make(["hero", "archer", "sara", "zaki", "mage"][i % 5]), Vector2(70 + i * 126, 250), 1.3)
+		a.anim = solo[i]
+	var pair := Duo.GAP.keys()
+	for i in pair.size():
+		var a := sc.actor_at(sc.root, Actor.make("khaled" if i < 5 else "hero"), Vector2.ZERO, 1.2)
+		var b := sc.actor_at(sc.root, Actor.make("zaki" if i < 5 else "sara"), Vector2.ZERO, 1.2)
+		Duo.pose(a, b, pair[i], Vector2(80 + i * 140, 520), 1.2, 1.1)
+
+func _skins(page: int) -> void:
 	var sc: Screen = get_tree().current_scene
 	for c in sc.root.get_children(): c.queue_free()
 	var heads := ["hero", "archer", "mage", "rogue", "khaled", "sara", "reem"]
 	var skins := Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "outfit")
 	var arms := Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "weapon")
 	for q in 14:
-		var i := q + (13 if second else 0)
+		var i := q + 13 * (page - 1)
 		if i >= skins.size(): break
 		var a := sc.actor_at(sc.root, Actor.make(heads[i % 7], true), Vector2(100 + (q % 7) * 178, 270 if q < 7 else 540), 1.5)
 		a.dress(skins[i], "h_none")

@@ -1,8 +1,7 @@
 extends Screen
-## Side-scrolling battle: stages, boss arenas and the endless war mode.
+## Side-scrolling battle: stages, long roads to a boss, and the endless war mode.
 
 const GY := 392.0
-const GRAV := 1750.0
 ## Monsters. ai: hop, walk (melee), shoot, fly (swoop), gunfly. w and h are the hit box.
 const MOB := {
 	"green": {"ai": "hop", "hp": 32, "dmg": 8, "w": 72, "h": 64, "tint": "#35c96f"}, "purple": {"ai": "hop", "hp": 44, "dmg": 9, "w": 72, "h": 64, "tint": "#8a4bff"},
@@ -18,6 +17,36 @@ const MOB := {
 }
 const QUIPS := ["من سرق سيفي؟ آه... في يدي", "هل يمكننا أكل الجيلاتين؟", "أنا لا أهرب، أنا أتقدم للخلف!", "بطلي! انتبه خلفك", "رائحة كعك... أم وحش؟", "أسرع! العشاء يبرد", "هذه الضربة كانت مقصودة... أقسم"]
 
+const VOICE := {"green": "v_slime", "purple": "v_slime", "ice": "v_slime", "fire": "v_slime", "goblin": "v_goblin", "imp": "v_goblin", "zombie": "v_zombie", "mummy": "v_zombie", "bones": "v_bones", "skeleton": "v_bones",
+	"orc": "v_beast", "yeti": "v_beast", "knight": "clang", "spider": "v_bug", "scorpion": "v_bug", "robot": "v_robot", "drone": "v_robot", "bat": "v_bat", "ghost": "v_ghost"}
+## What the road is made of in every region, besides one cave and the mazes.
+const ROAD := {"forest": ["spikes", "crates", "rough", "rock", "spring"], "desert": ["rough", "spikes", "rock", "saw", "spring"], "swamp": ["rough", "spikes", "crates", "vent", "spring"], "ice": ["rough", "stal", "spikes", "crates", "spring"],
+	"cave": ["stal", "saw", "spikes", "spring", "rock"], "city": ["saw", "crates", "vent", "spikes", "spring"], "grave": ["spikes", "rough", "saw", "stal", "spring"], "volcano": ["vent", "rock", "spikes", "rough", "spring"],
+	"sky": ["spikes", "saw", "crates", "spring", "rock"], "fortress": ["saw", "vent", "spikes", "stal", "crates"]}
+## Maze riddles: the clue and the sign over the right door.
+const RIDDLES := [["يظهر في الليل ويصير هلالاً", "moon"], ["تشرق كل صباح", "sun"], ["ينبض داخل صدرك", "heart"], ["لها خمسة رؤوس وتلمع", "star"], ["تنزل من الغيوم", "droplet"], ["تحرق الخشب", "flame"], ["يلبسه الملك", "crown"], ["يفتح الأقفال", "key"]]
+const MOTE := {"forest": ["#d8ff9a", 1], "desert": ["#ffe0a0", 0], "swamp": ["#9aff8a", -1], "ice": ["#ffffff", 1], "cave": ["#c89aff", -1], "city": ["#c8d4ff", 0], "grave": ["#a8d8ff", -1], "volcano": ["#ff9a4a", -1], "sky": ["#ffffff", 0], "fortress": ["#ffb86a", -1]}
+
+var grav := 1750.0
+var auto := false         # the game plays by itself
+var loop := false         # random play goes on after every round
+var mod := ""
+var journey := false      # the road ends in a boss arena
+var lo := 0.0             # left end of the arena
+var traps := []           # {k, x, ...}
+var pk := []              # style of every platform: "", "crate", "move", "crumble"
+var caves := []           # [x0, x1]
+var mud := []             # [x0, x1, slippery]
+var gates := []           # maze rooms: {x0, doors, wall, right, signs, clue, open}
+var dyn: Node2D
+var auto_btn: Button
+var door_btn: Button
+var ui_road: Bar
+var _glow := _radial(Color.WHITE, Color(1, 1, 1, 0), 0.0)
+var _pr := {}             # props textures
+var _step := 0.0
+var jump_x := 0.0         # where the player last stood
+var _met := false
 var region := "forest"
 var stage := 1
 var diff := 1.0
@@ -89,7 +118,15 @@ func build() -> void:
 	rd = Game.region(region)
 	ri = Game.REGIONS.find(rd)
 	diff = 1.0 + ri * 0.2 + (stage - 1) * 0.1
-	Snd.music("battle")
+	journey = not war and (stage == 3 or region == "fortress")
+	auto = Nav.args.get("auto", false)
+	loop = Nav.args.get("loop", false)
+	mod = Nav.args.get("mod", "")
+	if mod == "moon": grav = 1150.0
+	for k in ["spikes", "saw", "boulder", "stal", "portal", "torch", "crate", "spring", "chest", "vent", "pillar", "gem"]: _pr[k] = load("res://assets/props/p_%s.webp" % k)
+	for q in RIDDLES: _pr[q[1]] = load("res://assets/icons/%s.svg" % q[1])
+	Snd.music("war" if war else "cave" if region in ["cave", "grave"] else "battle")
+	Snd.ambient(region)
 	bgr.texture = load("res://assets/stage/sky_%s.webp" % region)
 	_far = load("res://assets/stage/far_%s.webp" % region)
 	_mid = load("res://assets/stage/mid_%s.webp" % region)
@@ -105,63 +142,315 @@ func build() -> void:
 	ground.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	world.add_child(ground)
 	ground.draw.connect(_draw_ground)
+	dyn = Node2D.new()
+	world.add_child(dyn)
+	dyn.draw.connect(_draw_dyn)
 	if war: _make_war()
-	elif region == "fortress" or stage == 3: _make_arena()
 	else: _make_stage()
 	for id in Game.s.party:
 		var a := actor_at(world, Actor.make(id, true), Vector2(60, GY))
 		mates.append({"a": a, "x": pos.x - 60 - mates.size() * 50, "y": GY, "cd": 1.0, "slip": 0.0, "talk": randf_range(5, 11)})
 	pl = actor_at(world, Actor.player(true), pos)
 	wid = Game.weapon()
+	if mod == "arms": wid = Game.ITEMS.keys().filter(func(k): return Game.ITEMS[k].cat == "weapon").pick_random()
 	fx = Node2D.new()
 	fx.z_index = 5
 	world.add_child(fx)
 	fx.draw.connect(_draw_fx)
+	var vg := TextureRect.new()       # darker corners give the scene depth
+	vg.texture = _radial(Color(0, 0, 0, 0), Color(0.03, 0.01, 0.08, 0.62), 0.55)
+	vg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vg.mouse_filter = MOUSE_FILTER_IGNORE
+	add_to(vg, Rect2(-200, -160, 1680, 896), root)
 	_make_hud()
+
+static func _radial(a: Color, b: Color, start: float) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, a)
+	g.set_color(1, b)
+	g.set_offset(0, start)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0) if start == 0.0 else Vector2(0.98, 0.98)
+	t.width = 256
+	t.height = 256
+	return t
 
 func _exit_tree() -> void:
 	Mic.stop()
+	Snd.ambient("")
 
 func _make_stage() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(region) + stage * 77
-	length = 4700.0 + stage * 1300 + ri * 200
+	length = 3300.0 + ri * 130 if journey else 4700.0 + stage * 1300 + ri * 200
 	var x := -900.0
-	var first := true
+	var n := 0
+	var road: Array = ROAD[region].duplicate()
+	var plan := []
+	while plan.size() < 14: plan += road
+	plan.insert(1, "cave")                       # every road has a cave and a maze
+	plan.insert(3, "maze")
+	if not journey: plan.insert(7, "cave")
+	if not journey and ri > 3: plan.insert(9, "maze")
 	while x < length:
-		var w := 900.0 if first else r.randf_range(480, 860)
-		var x1 := minf(x + w + (900 if first else 0), length + 700)
-		if length - x1 < 500: x1 = length + 900
+		var k: String = "" if n == 0 else plan[(n - 1) % plan.size()]
+		var w := r.randf_range(520, 860)
+		if n == 0: w = 1800.0
+		elif k == "cave": w = 1050.0
+		elif k == "maze": w = 1150.0
+		elif k == "spring": w = maxf(w, 640)
+		var x1 := x + w
+		if k != "maze" and not journey: x1 = minf(x1, length + 700)
+		if length - x1 < 500:
+			length = maxf(length, x1 + 60)
+			x1 = length + 900
 		segs.append([x, x1])
-		if not first:
-			var n := 1 + int(r.randf() < 0.45 + ri * 0.05) + int(r.randf() < ri * 0.05)
-			for q in n:
-				_foe(rd.mobs[r.randi() % rd.mobs.size()], clampf(r.randf_range(x + 160, x1 - 90), x + 60, length - 150))
-		if r.randf() < 0.85:
+		if n > 0:
+			var many := 1 + int(r.randf() < 0.45 + ri * 0.05) + int(r.randf() < ri * 0.05)
+			for q in many: _foe(rd.mobs[r.randi() % rd.mobs.size()], clampf(r.randf_range(x + 220, x1 - 90), x + 120, length - 150))
+			_feature(k, x, minf(x1, length), r)
+			for i in 3: coins.append(Vector2(x + 40 + i * 36, GY - 34))
+		if not k in ["cave", "maze", "spring", "crates"] and r.randf() < 0.8:
 			var px := r.randf_range(x + 90, maxf(x + 100, x1 - 320))
 			if px > 350 and px < length - 300:
 				var pw := r.randf_range(150, 240)
-				plats.append(Rect2(px, GY - 112, pw, 22))
+				_plat(Rect2(px, GY - 112, pw, 22))
 				for i in 4: coins.append(Vector2(px + 26 + i * (pw - 52) / 3.0, GY - 142))
 				if r.randf() < 0.55:
 					var p2 := Rect2(px + pw * 0.6 + 40, GY - 212, 140, 22)
-					plats.append(p2)
+					_plat(p2)
 					for i in 3: coins.append(Vector2(p2.position.x + 30 + i * 40, GY - 244))
-		if not first:
-			for i in 3: coins.append(Vector2(minf(x + 40 + i * 36, x1 - 10), GY - 34))
-		x = x1 + r.randf_range(105, 165)
-		if not first and x < length:
-			for i in 3: coins.append(Vector2(x1 + (x - x1) * (i + 0.5) / 3.0, GY - 120 - (24 if i == 1 else 0)))
-		first = false
+		x = x1
+		if x >= length: break
+		if n > 0 and n % 2 == 1:                  # a wide gap with a moving or crumbling step
+			var gap := r.randf_range(300, 350)
+			var mid := x1 + gap / 2
+			var style := "move" if r.randf() < 0.5 else "crumble"
+			_plat(Rect2(mid - 62, GY - 26, 124, 22), style)
+			for i in 3: coins.append(Vector2(mid - 40 + i * 40, GY - 90))
+			x += gap
+		else:
+			var gap := r.randf_range(105, 165)
+			for i in 3: coins.append(Vector2(x1 + gap * (i + 0.5) / 3.0, GY - 120 - (24 if i == 1 else 0)))
+			x += gap
+		n += 1
 	need = int(ceil(foes.size() * 0.6))
+	if journey:
+		segs[-1][1] = length + 2600
+		lo = length + 120
+		length = lo + 1240
+		_plat(Rect2(lo + 150, GY - 118, 190, 22))
+		_plat(Rect2(lo + 940, GY - 118, 190, 22))
+		need = 1
+		if Nav.args.get("cp", false):             # beaten by the boss: start next to the arena
+			pos.x = lo - 160
+			safe_x = pos.x
 
-func _make_arena() -> void:
-	length = 1240.0
-	segs.append([-900, 2200])
-	plats.append(Rect2(150, GY - 118, 190, 22))
-	plats.append(Rect2(940, GY - 118, 190, 22))
-	_add_boss(850.0 + ri * 390.0, 940)
-	need = 1
+func _plat(r: Rect2, style := "") -> void:
+	plats.append(r)
+	pk.append({"k": style, "x": r.position.x, "y": r.position.y, "t": 0.0, "ph": plats.size() * 1.3})
+
+func _feature(k: String, x: float, x1: float, r: RandomNumberGenerator) -> void:
+	var w := x1 - x
+	match k:
+		"spikes":
+			traps.append({"k": "spikes", "x": x + w * 0.42})
+			if w > 700: traps.append({"k": "spikes", "x": x + w * 0.42 + 270})
+		"saw": traps.append({"k": "saw", "x": x + w * 0.5, "a": x + 150, "b": x1 - 130, "v": 105.0 + ri * 7})
+		"rock", "stal":
+			for i in 2 + int(ri > 4): traps.append({"k": k, "x": x + 190 + i * (w - 330) / 2.0, "y": -120.0, "v": 0.0, "st": 0, "t": 0.0})
+		"vent":
+			for i in 1 + int(w > 660): traps.append({"k": "vent", "x": x + w * 0.4 + i * 260, "ph": r.randf() * 3})
+		"crates":
+			var cx := x + w * 0.3
+			for q in [[0, 1], [60, 2], [120, 3], [180, 2]]:
+				_plat(Rect2(cx + q[0], GY - 60 * q[1], 60, 20), "crate")
+			traps.append({"k": "chest", "x": cx + 150, "y": GY - 180, "open": false})
+		"rough":
+			mud.append([x + 110, x1 - 150, region == "ice"])
+			for i in int(w / 190): _plat(Rect2(x + 130 + i * 170, GY - 38 - (i % 2) * 34, 84, 20), "stone")
+		"spring":
+			traps.append({"k": "spring", "x": x + 230, "t": 0.0})
+			_plat(Rect2(x + 300, GY - 238, 200, 22))
+			traps.append({"k": "chest", "x": x + 430, "y": GY - 238, "open": false})
+			for i in 3: coins.append(Vector2(x + 230, GY - 120 - i * 46))
+		"cave":
+			caves.append([x + 50, x1 - 60])
+			for i in 3: traps.append({"k": "stal", "x": x + 270 + i * 230, "y": -120.0, "v": 0.0, "st": 0, "t": 0.0})
+			if ri > 1: traps.append({"k": "spikes", "x": x + 385})
+			_plat(Rect2(x + 560, GY - 120, 170, 22))
+			traps.append({"k": "chest", "x": x + 645, "y": GY - 120, "open": false})
+			_foe("bat", x + 700)
+		"maze":
+			var g := {"x0": x, "doors": [x + 370, x + 560, x + 750], "wall": x + 900, "right": 0, "signs": [], "clue": "", "open": false}
+			gates.append(g)
+			_shuffle(g)
+
+func _shuffle(g: Dictionary) -> void:
+	var q := RIDDLES.duplicate()
+	q.shuffle()
+	g.right = randi() % 3
+	g.clue = q[0][0]
+	g.signs = [q[1][1], q[2][1], q[2][1]]
+	g.signs[2] = q[3][1]
+	g.signs[g.right] = q[0][1]
+
+## True when a closed maze wall stands between two points.
+func walled(a: float, b: float) -> bool:
+	for g in gates:
+		if not g.open and (a < g.wall) != (b < g.wall): return true
+	return false
+
+func enter_door(g: Dictionary, i: int) -> void:
+	if g.open or over: return
+	Snd.sfx("portal")
+	burst(pos + Vector2(0, -60), ["#b98aff", "#8fe4ff", "#ffffff"], 26, world)
+	vel = Vector2.ZERO
+	if i == g.right:
+		g.open = true
+		pos.x = g.wall + 80
+		Game.s.stats.door += 1
+		Game.task("door")
+		_banner("خرجت من المتاهة!")
+		got += 10
+	else:
+		pos.x = g.x0 + 90
+		_foe(rd.mobs.pick_random(), g.x0 + 560)
+		_shuffle(g)
+		toast("باب خاطئ! اقرأ اللغز من جديد", "door-open")
+	safe_x = pos.x
+	for m in mates: m.x = pos.x - 50
+	burst(pos + Vector2(0, -60), ["#b98aff", "#8fe4ff", "#ffffff"], 26, world)
+	_hud()
+
+func flame_on(t: Dictionary) -> bool:
+	return fmod(clock + t.ph, 3.2) < 1.3
+
+## Seconds until this vent burns again.
+func flame_left(t: Dictionary) -> float:
+	return 3.2 - fmod(clock + t.ph, 3.2)
+
+func _traps(d: float) -> void:
+	var me := _me()
+	var hit := 8.0 + ri * 1.2
+	for t in traps.duplicate():
+		if absf(t.x - pos.x) > 900: continue
+		if not t.has("seen") and t.k != "chest" and t.k != "spring" and pos.x > t.x + 60:
+			t.seen = true
+			Game.s.stats.trap += 1
+		match t.k:
+			"spikes":
+				if pos.y > GY - 16 and absf(t.x - pos.x) < 46 and inv <= 0:
+					_hurt(hit, t.x)
+					if not over: vel.y = -470
+					Snd.sfx("spike")
+			"saw":
+				t.x += t.v * d
+				if t.x > t.b: t.v = -absf(t.v)
+				elif t.x < t.a: t.v = absf(t.v)
+				if me.grow(-2).intersects(Rect2(t.x - 32, GY - 62, 64, 60)):
+					if inv <= 0: Snd.sfx("saw")
+					_hurt(hit * 1.2, t.x)
+			"rock", "stal":
+				match t.st:
+					0:
+						if absf(t.x - pos.x) < 135:
+							t.st = 1
+							t.t = 0.7
+							Snd.sfx("rock", 1.7)
+					1:
+						t.t -= d
+						if t.t <= 0:
+							t.st = 2
+							t.y = -40.0
+							t.v = 380.0
+					2:
+						t.v += 1500 * d
+						t.y += t.v * d
+						if me.intersects(Rect2(t.x - 30, t.y - 32, 60, 64)): _hurt(hit * 1.4, t.x)
+						if t.y > GY - 34:
+							t.st = 3
+							t.t = 2.6
+							Snd.sfx("rock")
+							shake = maxf(shake, 7)
+							burst(Vector2(t.x, GY - 14), ["#b8a894", "#6d6058", "#ffffff"], 14, world)
+					3:
+						t.t -= d
+						if t.t <= 0: t.st = 0
+			"vent":
+				var on := flame_on(t)
+				if on and not t.get("on", false) and absf(t.x - pos.x) < 500: Snd.sfx("flame", 0.8)
+				t.on = on
+				if on and absf(t.x - pos.x) < 30 and pos.y > GY - 160: _hurt(hit * 1.2, t.x)
+			"spring":
+				t.t = maxf(0, t.t - d * 3)
+				if on_floor and pos.y > GY - 6 and absf(t.x - pos.x) < 26 and (not auto or fmod(clock, 9) < 0.1):
+					vel.y = -1010
+					on_floor = false
+					jumps = 1
+					t.t = 1.0
+					Snd.sfx("spring")
+			"chest":
+				if not t.open and absf(t.x - pos.x) < 42 and absf(t.y - pos.y) < 66:
+					t.open = true
+					got += 12 + ri * 2
+					gems += 1
+					Game.s.stats.chest += 1
+					Game.task("chest")
+					Snd.sfx("chest")
+					_pop(Vector2(t.x, t.y - 90), "+1", "#7fe8ff")
+					burst(Vector2(t.x, t.y - 40), ["#ffc83a", "#7fe8ff", "#ffffff"], 24, world)
+					_hud()
+	for i in plats.size():
+		var q: Dictionary = pk[i]
+		if q.k == "move":
+			var nx: float = q.x + sin(clock * 1.1 + q.ph) * 70
+			if on_floor and absf(pos.y - plats[i].position.y) < 3 and pos.x > plats[i].position.x - 14 and pos.x < plats[i].end.x + 14: pos.x += nx - plats[i].position.x
+			plats[i].position.x = nx
+		elif q.k == "crumble":
+			if q.t > 0:
+				q.t += d
+				if q.t > 0.75 and plats[i].position.y < 2000:
+					plats[i].position.y = 3000.0
+					burst(Vector2(q.x + 62, q.y), ["#8a7c70", "#5a4e48"], 12, world)
+				if q.t > 3.2:
+					q.t = 0.0
+					plats[i].position.y = q.y
+			elif on_floor and absf(pos.y - q.y) < 3 and pos.x > q.x - 14 and pos.x < q.x + plats[i].size.x + 14:
+				q.t = 0.01
+				Snd.sfx("rock", 2.0)
+	var show := false
+	for g in gates:
+		if g.open or pos.x < g.x0 or pos.x > g.wall: continue
+		for i in 3:
+			if absf(pos.x - g.doors[i]) < 48 and on_floor: show = true
+	door_btn.visible = show and not over
+
+func _door() -> void:
+	for g in gates:
+		for i in 3:
+			if not g.open and absf(pos.x - g.doors[i]) < 48:
+				enter_door(g, i)
+				return
+var gems := 0
+
+## The road ends here: the way back closes and the boss appears.
+func _meet_boss() -> void:
+	_met = true
+	Nav.args["cp"] = true
+	for f in foes: f.queue_free()
+	foes.clear()
+	hp = minf(mhp, hp + mhp * 0.5)
+	_add_boss(850.0 + ri * 390.0, lo + 960)
+	Snd.music("boss")
+	Snd.sfx("roar")
+	Snd.sfx("door")
+	shake = 14
+	_banner(rd.bn)
+	_hud()
 
 func _add_boss(health: float, x: float) -> void:
 	boss = _foe("boss", x)
@@ -175,8 +464,10 @@ func _make_war() -> void:
 	pos.x = 1100
 	safe_x = 1100
 	segs.append([-1200, 3500])
-	for x in [330, 760, 1330, 1770]: plats.append(Rect2(x, GY - 116, 210, 22))
-	plats.append(Rect2(1040, GY - 214, 230, 22))
+	for x in [330, 760, 1330, 1770]: _plat(Rect2(x, GY - 116, 210, 22))
+	_plat(Rect2(1040, GY - 214, 230, 22))
+	for x in [640, 1640]: traps.append({"k": "vent", "x": float(x), "ph": x / 640.0})
+	traps.append({"k": "spring", "x": 1155.0, "t": 0.0})
 
 func _foe(k: String, x: float) -> Foe:
 	var f := Foe.new()
@@ -213,7 +504,7 @@ func _make_hud() -> void:
 	icon_btn(root, Vector2(1216, 74), "smile", "pink", _emote, 50)
 	ui_combo = label(root, Rect2(700, 96, 480, 80), "", 50, "#ffc83a")
 	ui_combo.pivot_offset = Vector2(240, 40)
-	if boss or war:
+	if journey or war:
 		ui_boss = bar(root, Rect2(370, 38, 540, 30), 1.0, "#e0308a")
 		ui_bl = label(root, Rect2(370, 4, 540, 34), "", 22, "#ffd77a")
 		for x in [0.66, 0.33]:
@@ -222,6 +513,10 @@ func _make_hud() -> void:
 			add_to(m, Rect2(540 * x, 3, 3, 24), ui_boss)
 		ui_boss.visible = boss != null
 		ui_bl.visible = boss != null
+	if not war: ui_road = bar(q, Rect2(130, 48, 130, 16), 0.0, "#35c9ff")
+	door_btn = btn(root, Rect2(540, 470, 200, 64), "ادخل الباب", "purple", _door, "door-open", 24)
+	door_btn.visible = false
+	auto_btn = btn(root, Rect2(850, 12, 74, 46), "تلقائي", "navy", func(): _set_auto(not auto), "", 15)
 	mic_btn = icon_btn(root, Vector2(1216, 136), "mic", "navy", _toggle_mic, 50)
 	for i in mates.size():
 		avatar(root, Vector2(20 + i * 56, 96), mates[i].a.who, 46)
@@ -237,7 +532,16 @@ func _make_hud() -> void:
 	pad.add("potion", Vector2(944, 512), 32, "heart", "#d8322f", 1.0, str(Game.count("potion")))
 	pad.hit.connect(_act)
 	_equip(wid)
+	_set_auto(auto)
+	if mod != "": toast("مفاجأة الجولة: %s" % Game.MODS[mod][0], Game.MODS[mod][1])
 	_hud()
+
+func _set_auto(on: bool) -> void:
+	auto = on
+	pad.auto = on
+	if not on: pad.dir = 0.0
+	_btn_style(auto_btn, "green" if on else "navy", 14)
+	auto_btn.text = "تلقائي" if not on else "يعمل"
 
 func _hud() -> void:
 	ui_hp.v = hp / mhp
@@ -251,6 +555,7 @@ func _hud() -> void:
 		ui_bl.text = "%s  •  الطور %d" % [rd.bn, _phase()]
 	if war: ui_q.text = "الموجة %d  •  بقي %d" % [maxi(1, wave), foes.size() + queue.size()]
 	elif boss: ui_q.text = "اهزم %s" % rd.bn
+	elif journey: ui_q.text = "الطريق إلى %s" % rd.bn
 	else: ui_q.text = "اهزم الوحوش %d/%d" % [mini(kills, need), need] if kills < need else "اصل إلى الراية!"
 
 func _equip(id: String) -> void:
@@ -290,7 +595,7 @@ func _act(id: String) -> void:
 		"attack": _attack()
 		"swap":
 			var all := Game.weapons()
-			if all.size() < 2: return
+			if all.size() < 2 and mod != "arms": return
 			Game.s.weapon = all[(all.find(wid) + 1) % all.size()]
 			_equip(Game.s.weapon)
 			Snd.sfx("swap")
@@ -325,7 +630,7 @@ func _attack() -> void:
 	var w: Dictionary = Game.ITEMS[wid]
 	pl.atk = 1.0
 	if w.kind == "melee":
-		Snd.sfx("slash", randf_range(0.9, 1.15) * (0.75 if w.cd > 0.5 else 1.0))
+		Snd.sfx(w.get("snd", "slash"), randf_range(0.9, 1.15) * (0.75 if w.cd > 0.5 else 1.0))
 		var r: float = w.reach
 		_melee(Rect2(pos.x - 14 if pl.face > 0 else pos.x + 14 - r, pos.y - 132, r, 146), Game.atk(wid), w.get("fx", ""))
 		match w.get("fx", ""):
@@ -339,19 +644,20 @@ func _attack() -> void:
 		return
 	pl.aim = _aim()
 	Snd.sfx(w.get("snd", "shoot" if w.kind == "bow" else "magic"), randf_range(0.92, 1.1))
-	if w.get("snd", "") in ["shotgun", "rocket"]: shake = maxf(shake, 5)
+	if w.get("snd", "") in ["shotgun", "rocket", "sniper"]: shake = maxf(shake, 5)
 	for i in int(w.get("n", 1)):
 		var a: float = pl.aim + randf_range(-1, 1) * w.get("spread", 0.0)
 		var v := Vector2(cos(a) * pl.face, sin(a))
-		shots.append({"p": pos + Vector2(pl.face * 6, -66) + v * (w.get("tip", 26) + 14), "v": v * w.spd * randf_range(0.94, 1.0), "dmg": Game.atk(wid), "me": true, "r": 22 if w.shot != "bullet" else 13,
-			"life": w.get("life", 0.8), "pierce": w.get("pierce", false), "hit": [], "k": w.shot, "boom": w.get("boom", 0)})
+		shots.append({"p": pos + Vector2(pl.face * 7, -78) + v * (w.get("tip", 26) + 16), "v": v * w.spd * randf_range(0.94, 1.0), "dmg": Game.atk(wid), "me": true, "r": 22 if w.shot != "bullet" else 13,
+			"life": w.get("life", 0.8), "pierce": w.get("pierce", false), "hit": [], "k": w.shot, "boom": w.get("boom", 0), "fx": w.get("fx", "")})
+		if w.shot == "grenade": shots[-1].v.y -= 260
 
 ## Points ranged weapons at the closest monster in front of the player.
 func _aim() -> float:
 	var best := 0.0
 	var bd := 680.0
 	for f in foes:
-		var v: Vector2 = f.box().get_center() - (pos + Vector2(0, -64))
+		var v: Vector2 = f.box().get_center() - (pos + Vector2(0, -76))
 		if signf(v.x) == pl.face and v.length() < bd and absf(v.y) < absf(v.x) * 1.4 + 30:
 			bd = v.length()
 			best = clampf(atan2(v.y, absf(v.x)), -0.95, 0.7)
@@ -361,11 +667,13 @@ func _emote() -> void:
 	if over: return
 	Game.task("emote")
 	Game.s.stats.emotes += 1
-	pl.anim = "dance"
-	_emote_t = 1.6
+	_dance = (["dance"] + Game.owned("dance")).pick_random()
+	pl.anim = _dance
+	_emote_t = 2.2
 	say(world, pos + Vector2(0, -150), ["رقصة النصر!", "هكذا يرقص الأبطال", "تيرا لا لا!"].pick_random(), 1.2)
 	for m in mates: m.slip = -1.6
 var _emote_t := 0.0
+var _dance := "dance"
 
 func _pause() -> void:
 	if over: return
@@ -375,7 +683,9 @@ func _pause() -> void:
 func _keep() -> void:
 	get_tree().paused = false
 	Game.add_coins(got)
+	Game.add_gems(gems)
 	got = 0
+	gems = 0
 	Game.save()
 
 func on_back() -> void:
@@ -394,6 +704,7 @@ func _melee(r: Rect2, dmg: float, effect := "") -> void:
 
 func _hurt_foe(f: Foe, dmg: float, dirx: float, mine := true) -> void:
 	var crit := randf() < 0.15
+	if mod == "fury": dmg *= 1.5
 	dmg = dmg * randf_range(0.9, 1.1) * (1.8 if crit else 1.0)
 	f.hp -= dmg
 	f.flash = 1.0
@@ -422,10 +733,14 @@ func _kill(f: Foe) -> void:
 	kills += 1
 	Game.s.stats.kill += 1
 	Game.task("kill")
+	Game.task("kill2")
 	if Game.s.stats.kill >= 50: Game.award("k50")
 	var b := f.kind == "boss"
+	if b:
+		Game.s.stats.boss += 1
+		Game.task("boss")
 	burst(f.box().get_center(), ["#ffc83a", "#ffffff", f.tint()], 70 if b else 18, world)
-	Snd.sfx("boom" if b else ("pop" if f.m.ai == "hop" else "growl"), 1.0 if b else randf_range(1.0, 1.4))
+	Snd.sfx("boom" if b else VOICE[f.kind], 1.0 if b else randf_range(0.9, 1.25))
 	for i in 12 if b else 3: coins.append(Vector2(clampf(f.position.x + (i - (5.5 if b else 1.0)) * 24, 40, length - 20), minf(f.position.y, GY) - 30))
 	f.queue_free()
 	if b:
@@ -442,6 +757,7 @@ func _kill(f: Foe) -> void:
 func _hurt(d: float, fromx: float) -> void:
 	if inv > 0 or over:
 		return
+	if mod == "fury": d *= 1.4
 	hp = maxf(0, hp - d)
 	inv = 0.9
 	pl.flash = 1.0
@@ -475,7 +791,10 @@ func _win() -> void:
 	var stars := 1 + int(frac > 0.4) + int(frac > 0.75)
 	Game.s.done[key] = maxi(int(Game.s.done.get(key, 0)), stars)
 	var bonus := int((130 if first else 45) * diff) + (150 if stage == 3 and first else 0) + (600 if region == "fortress" and first else 0)
+	var jewel := gems + ((10 if journey else 3) if first else 0)
+	Nav.args.erase("cp")
 	Game.add_coins(got + bonus)
+	Game.add_gems(jewel)
 	var up := Game.add_xp(int(50 * diff))
 	Game.best_score("combo", best_combo)
 	Game.task("stage"); Game.task("coin", got)
@@ -491,9 +810,16 @@ func _win() -> void:
 	elif stage == 3: nx = {"region": Game.REGIONS[ri + 1].id, "stage": 1}
 	var next := Nav.go.bind("adventure", nx, false)
 	if stage == 3 and region != "fortress" and not Game.region_open(Game.REGIONS[ri + 1]): next = Nav.go.bind("world_map", {}, false)
-	var lay := dialog("انتصار!", "\n\nعملات %d + مكافأة %d%s" % [got, bonus, "\nصعدت إلى المستوى %d!" % Game.s.lvl if up else ""], [["التالي", "gold", next], ["إعادة", "blue", func(): Nav.go("adventure", Nav.args, false)], ["المتجر", "green", func(): Nav.go("store", {"tab": 0}, false)], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
+	var lay := dialog("انتصار!", "\n\nعملات %d + مكافأة %d   •   جواهر %d%s%s" % [got, bonus, jewel, "\nجولة عشوائية جديدة بعد لحظات..." if loop else "", "\nصعدت إلى المستوى %d!" % Game.s.lvl if up else ""], [["التالي", "gold", next], ["إعادة", "blue", func(): Nav.go("adventure", Nav.args, false)], ["المتجر", "green", func(): Nav.go("store", {"tab": 0}, false)], ["الخريطة", "navy", func(): Nav.go("world_map", {}, false)]])
 	for i in 3:
 		img_icon(lay.get_child(1), Rect2(230 + i * 62, 62, 54, 54), "star", "#ffc83a" if i < stars else "#4a5070")
+	_again()
+
+## Random play starts the next round by itself unless the player presses something first.
+func _again() -> void:
+	if not loop: return
+	await get_tree().create_timer(4.0).timeout
+	if is_inside_tree() and not Nav._busy: Nav.go("adventure", Game.random_args(auto, true), false)
 
 func _lose() -> void:
 	over = true
@@ -508,11 +834,15 @@ func _lose() -> void:
 		var rec := Game.best_score("war", wave)
 		Game.save()
 		dialog("رقم قياسي جديد!" if rec else "انتهت الحرب", "وصلت إلى الموجة %d وهزمت %d وحشاً.\nعملات %d + مكافأة %d" % [wave, kills, got, pay], [["حرب جديدة", "gold", func(): Nav.go("adventure", Nav.args, false)], ["الأسلحة", "blue", func(): Nav.go("store", {"tab": 0}, false)], ["القائمة", "navy", Nav.home]])
+		_again()
 		return
-	dialog("سقطت... لكن بأناقة!", "احتفظت بالعملات التي جمعتها. جرّب المراوغة والجرعات.", [["حاول مجدداً", "gold", func(): Nav.go("adventure", Nav.args, false)], ["المتجر", "blue", func(): Nav.go("store", {"tab": 5}, false)], ["القائمة", "navy", Nav.home]])
+	dialog("سقطت... لكن بأناقة!", "احتفظت بالعملات التي جمعتها. جرّب المراوغة والجرعات." + ("\nستبدأ من أمام الزعيم مباشرة." if _met else ""), [["حاول مجدداً", "gold", func(): Nav.go("adventure", Nav.args, false)], ["المتجر", "blue", func(): Nav.go("store", {"tab": 6}, false)], ["القائمة", "navy", Nav.home]])
+	_again()
 
 func _keep_quiet() -> void:
 	Game.add_coins(got)
+	Game.add_gems(gems)
+	gems = 0
 	Game.task("coin", got)
 	Game.best_score("combo", best_combo)
 	Game.save()
@@ -531,10 +861,13 @@ func _process(d: float) -> void:
 	if world == null: return
 	d = minf(d, 0.033)
 	clock += d
-	if not over: _player(d)
+	if auto and not over and pad._sf < 0: Autopilot.drive(self, pad)
+	if not over:
+		_player(d)
+		if not over: _traps(d)
 	else:
 		vel.x = 0
-		vel.y += GRAV * d
+		vel.y += grav * d
 		var fy := _floor_at(pos.x, pos.y, pos.y + vel.y * d)
 		pos.y = fy if fy < INF else pos.y + vel.y * d
 		if fy < INF: vel.y = 0
@@ -558,6 +891,7 @@ func _process(d: float) -> void:
 	_shots(d)
 	_eshots(d)
 	cry = maxf(0, cry - d)
+	pl.talk = Mic.level if Mic.on else 0.0
 	if Mic.on:      # a shout is loud and clearly above the usual noise (music, room)
 		if Mic.level > 0.35 and Mic.level > _noise * 2.0 and cry <= 0 and not over: battle_cry()
 		_noise = lerpf(_noise, Mic.level, minf(1, d * 0.7))
@@ -567,35 +901,48 @@ func _process(d: float) -> void:
 		combo = 0
 		ui_combo.text = ""
 	ui_combo.scale = ui_combo.scale.lerp(Vector2.ONE, d * 9)
-	cam = lerpf(cam, clampf(pos.x - 470 + pl.face * 50, -230 if not boss else -60, maxf(0, length - (980 if not war and need > 1 else 1220))), minf(1, d * 6))
+	cam = lerpf(cam, clampf(pos.x - 470 + pl.face * 50, -230 if not boss else lo - 60, maxf(0, length - (980 if not war and not journey else 1220))), minf(1, d * 6))
 	shake = maxf(0, shake - d * 26)
 	world.position = Vector2(-cam, 0) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake
 	var k := maxf(0, cam) / maxf(1, length)
 	bgr.offset_left = -170 * k
 	bgr.offset_right = 170 * (1 - k)
 	fx.queue_redraw()
+	dyn.queue_redraw()
+	if ui_road: ui_road.v = clampf(pos.x / maxf(1, lo if journey else length), 0, 1)
 	layers.queue_redraw()
 
 func _player(d: float) -> void:
 	inv = maxf(0, inv - d)
 	_emote_t -= d
-	var spd: float = Game.CLASSES[Game.s.cls].spd
+	var spd: float = Game.CLASSES[Game.s.cls].spd * (1.3 if mod == "fast" else 1.0)
+	var grip := 2600.0
+	for m in mud:
+		if on_floor and pos.y > GY - 4 and pos.x > m[0] and pos.x < m[1]:
+			if m[2]: grip = 420.0
+			else: spd *= 0.62
 	if dash > 0:
 		dash -= d
 		vel = Vector2(pl.face * 860, 0)
 	else:
-		vel.x = move_toward(vel.x, pad.dir * spd, 2600 * d)
-		vel.y += GRAV * d
-		if vel.y < -200 and jumps == 1 and not pad.held("jump") and not Input.is_physical_key_pressed(KEY_SPACE): vel.y += GRAV * d * 0.9
+		vel.x = move_toward(vel.x, pad.dir * spd, grip * d)
+		vel.y += grav * d
+		if vel.y < -200 and jumps == 1 and not pad.held("jump") and not Input.is_physical_key_pressed(KEY_SPACE): vel.y += grav * d * 0.9
 	if pad.dir != 0: pl.face = 1 if pad.dir > 0 else -1
-	pos.x = clampf(pos.x + vel.x * d, 20, length + 60)
+	var nx := clampf(pos.x + vel.x * d, lo + 30 if _met else 20.0, length + 60)
+	for g in gates:
+		if not g.open and pos.x < g.wall and nx > g.wall - 34: nx = g.wall - 34
+	pos.x = nx
+	if journey and not _met and pos.x > lo + 130: _meet_boss()
 	var ny := pos.y + vel.y * d
 	var fy := _floor_at(pos.x, pos.y, ny) if vel.y >= 0 else INF
 	if fy < INF:
 		pos.y = fy
+		if not on_floor and vel.y > 520: Snd.sfx("land", randf_range(0.9, 1.1))
 		vel.y = 0
 		on_floor = true
 		jumps = 0
+		jump_x = pos.x
 		if fy == GY: safe_x = pos.x
 	else:
 		pos.y = ny
@@ -615,16 +962,21 @@ func _player(d: float) -> void:
 		vel = Vector2.ZERO
 	pl.position = pos
 	pl.modulate.a = 0.45 if inv > 0 and fmod(clock, 0.16) < 0.08 else 1.0
-	if _emote_t > 0 and pad.dir == 0 and on_floor: pl.anim = "dance"
+	if _emote_t > 0 and pad.dir == 0 and on_floor: pl.anim = _dance
 	else: pl.anim = "jump" if not on_floor else ("run" if absf(vel.x) > 40 else "idle")
+	if pl.anim == "run":
+		_step -= d
+		if _step <= 0:
+			_step = 0.26
+			Snd.sfx("step%d" % (randi() % 2), randf_range(0.85, 1.15) * (0.6 if spd < 230 else 1.0))
 	pl.speed = 1.25 if pl.anim == "run" else 1.0
 	for c in coins.duplicate():
 		if c.distance_to(pos + Vector2(0, -50)) < 62:
 			coins.erase(c)
-			got += 1
+			got += 2 if mod == "gold2" else 1
 			Snd.sfx("coin", 1.0 + (got % 5) * 0.06)
 			_hud()
-	if not war and stage != 3 and region != "fortress" and pos.x > length - 40:
+	if not war and not journey and pos.x > length - 40:
 		if kills >= need: _win()
 		elif _nag <= 0:
 			_nag = 3.0
@@ -635,7 +987,7 @@ var _nag := 0.0
 func _slime(f: Foe, d: float) -> void:
 	f.stun -= d
 	f.cd -= d
-	f.vel.y += GRAV * d
+	f.vel.y += grav * d
 	var dx := pos.x - f.position.x
 	if f.on_floor and f.stun <= 0:
 		f.vel.x = 0
@@ -647,6 +999,7 @@ func _slime(f: Foe, d: float) -> void:
 			f.cd = randf_range(0.7, 1.3) / (1.0 + diff * 0.12)
 			f.face = dirx
 	var nx := f.position.x + f.vel.x * d
+	if walled(f.position.x, nx): nx = f.position.x
 	if _floor_at(nx, GY, GY) == INF and f.stun <= 0:
 		nx = f.position.x
 		f.vel.x = 0
@@ -668,7 +1021,7 @@ func _walk(f: Foe, d: float) -> void:
 	f.stun -= d
 	f.cd -= d
 	f.tm -= d
-	f.vel.y += GRAV * d
+	f.vel.y += grav * d
 	var dx := pos.x - f.position.x
 	var dy := pos.y - f.position.y
 	var gun: bool = f.m.ai == "shoot"
@@ -686,6 +1039,7 @@ func _walk(f: Foe, d: float) -> void:
 				f.vel.x = dir * f.m.spd * go
 				if chase and f.cd <= 0 and ((gun and absf(dx) < 470) or (not gun and absf(dx) < f.m.reach and absf(dy) < 120)):
 					f.st = 1
+					if randf() < 0.4: Snd.sfx(VOICE[f.kind], randf_range(0.9, 1.1))
 					f.tm = 0.62 if gun or f.m.get("heavy", false) else 0.45
 			1:
 				f.vel.x = 0
@@ -711,7 +1065,7 @@ func _walk(f: Foe, d: float) -> void:
 
 func _ground_move(f: Foe, d: float) -> void:
 	var nx := clampf(f.position.x + f.vel.x * d, -260, length + 260)
-	if _floor_at(nx, GY, GY) == INF:
+	if _floor_at(nx, GY, GY) == INF or walled(f.position.x, nx):
 		nx = f.position.x
 		if f.st == 0: f.face = -f.face; f.home = f.position.x + f.face * 90
 	f.position.x = nx
@@ -745,6 +1099,7 @@ func _fly(f: Foe, d: float) -> void:
 				f.vel = f.vel.lerp(Vector2(clampf((tx - f.position.x) * 2, -210, 210), clampf((ty - f.position.y) * 2.4, -190, 190)), minf(1, d * 4))
 				if chase and f.cd <= 0 and absf(to.x) < (440 if gun else 230):
 					f.st = 1
+					if randf() < 0.5: Snd.sfx(VOICE[f.kind], randf_range(0.9, 1.1))
 					f.tm = 0.5
 			1:
 				f.vel = f.vel.lerp(Vector2(-f.face * 30, -40), d * 6)
@@ -766,10 +1121,11 @@ func _eshoot(f: Foe) -> void:
 	var v := (pos + Vector2(0, -56) - from).normalized()
 	if f.m.ai == "shoot": v = Vector2(f.face, clampf(v.y, -0.35, 0.2)).normalized()
 	eshots.append({"p": from, "v": v * (430 if f.m.shot in ["arrow", "laser"] else 330), "dmg": f.dmg, "k": f.m.shot, "life": 2.4})
-	Snd.sfx({"arrow": "shoot", "laser": "laser", "plasma": "laser", "fire": "magic"}[f.m.shot], 0.8)
+	Snd.sfx({"arrow": "shoot", "laser": "laser", "plasma": "plasma", "fire": "magic"}[f.m.shot], 0.8)
 
 func _eshots(d: float) -> void:
 	for s in eshots.duplicate():
+		if walled(s.p.x, s.p.x + s.v.x * d): s.life = 0
 		s.p += s.v * d
 		s.life -= d
 		if not over and _me().grow(7).has_point(s.p):
@@ -819,6 +1175,8 @@ func _wave_done() -> void:
 	hp = minf(mhp, hp + mhp * 0.22)
 	Game.s.stats.waves = maxi(int(Game.s.stats.waves), w)
 	Game.best_score("war", w)
+	Game.task("wave")
+	if w % 5 == 0: gems += 3
 	if w >= 10: Game.award("war")
 	if Game.add_xp(16 + w * 4): _pop(pos + Vector2(0, -160), "المستوى %d!" % Game.s.lvl, "#8fe4ff")
 	Snd.sfx("win", 1.2)
@@ -840,6 +1198,7 @@ func _banner(t: String) -> void:
 ## Shouting into the microphone pushes every nearby monster away.
 func battle_cry() -> void:
 	cry = 6.0
+	Game.task("voice")
 	Snd.sfx("roar", 1.3)
 	Game.vibe(60)
 	shake = 13
@@ -917,9 +1276,9 @@ func _boss(d: float) -> void:
 				boss_mode = ["slam", "rocks", "leap", "shoot"].pick_random()
 				boss_t = 1.05 - ph * 0.15
 				if boss_mode == "rocks":
-					for i in 2 + ph: zones.append({"x": clampf(pos.x + (i - (1 + ph) / 2.0) * 165 + randf_range(-30, 30), 60, length - 40), "w": 58.0, "t": 1.15 - ph * 0.08, "max": 1.15 - ph * 0.08, "dmg": boss.dmg})
+					for i in 2 + ph: zones.append({"x": clampf(pos.x + (i - (1 + ph) / 2.0) * 165 + randf_range(-30, 30), lo + 60, length - 40), "w": 58.0, "t": 1.15 - ph * 0.08, "max": 1.15 - ph * 0.08, "dmg": boss.dmg})
 				elif boss_mode == "leap":
-					boss.home = clampf(pos.x, 150, length - 140)
+					boss.home = clampf(pos.x, lo + 150, length - 140)
 					zones.append({"x": boss.home, "w": 135.0, "t": boss_t + 0.45, "max": boss_t + 0.45, "dmg": boss.dmg * 1.35})
 		"slam":
 			boss.rise = 26.0 * (1.0 - boss_t)
@@ -954,7 +1313,7 @@ func _boss(d: float) -> void:
 				shake = 16
 				_rest(ph)
 	if ph == 3 and foes.size() < 3 and randf() < d * 0.25:
-		_foe(rd.mobs.pick_random(), 80.0 if randf() < 0.5 else length - 80)
+		_foe(rd.mobs.pick_random(), lo + 80.0 if randf() < 0.5 else length - 80)
 	if boss_mode != "air" and boss.box().grow_individual(-34, -30, -34, 0).intersects(Rect2(pos.x - 17, pos.y - 104, 34, 104)): _hurt(boss.dmg * 0.7, boss.position.x)
 	for z in zones.duplicate():
 		z.t -= d
@@ -979,11 +1338,14 @@ func _rest(ph: int) -> void:
 
 func _shots(d: float) -> void:
 	for s in shots.duplicate():
+		if s.k == "grenade": s.v.y += 1100 * d
+		if walled(s.p.x, s.p.x + s.v.x * d): s.life = 0
 		for step in 2:       # two half steps, so fast bullets cannot skip a thin monster
 			s.p += s.v * d * 0.5
 			for f in foes.duplicate():
 				if s.life > 0 and f.hp > 0 and not s.hit.has(f) and f.box().grow(s.r).has_point(s.p):
 					s.hit.append(f)
+					if s.get("fx", "") == "fire": f.burn = 2.0
 					if s.get("boom", 0) == 0: _hurt_foe(f, s.dmg, signf(s.v.x), s.me)
 					if not s.pierce: s.life = 0
 		s.life -= d
@@ -1016,17 +1378,122 @@ func _draw_ground() -> void:
 		ground.draw_texture_rect(_gnd, Rect2(0, 0, w * 2, 839), true)
 		ground.draw_set_transform(Vector2.ZERO)
 		for q in [[s[0], 1], [s[1], -1]]: ground.draw_rect(Rect2(q[0] - (0 if q[1] > 0 else 14), GY + 10, 14, 600), Color(0.05, 0.02, 0.15, 0.25))
-	for p in plats:
+	for c in caves: _draw_cave(c)
+	for m in mud:
+		ground.draw_texture_rect_region(_gnd, Rect2(m[0], GY - 5, m[1] - m[0], 26), Rect2(0, 120, (m[1] - m[0]) * 2, 52), Color(0.8, 1.15, 1.5) if m[2] else Color(0.55, 0.42, 0.34))
+		for i in int((m[1] - m[0]) / 46): ground.draw_circle(Vector2(m[0] + 20 + i * 46, GY + 4 + (i % 3) * 5), 5 + i % 4, Color(1, 1, 1, 0.35) if m[2] else Color(0.16, 0.09, 0.05, 0.45))
+	for i in plats.size():
+		var p: Rect2 = plats[i]
+		if pk[i].k in ["move", "crumble"]: continue
+		if pk[i].k == "crate":
+			for y in range(int(p.position.y), int(GY), 60): ground.draw_texture_rect(_pr.crate, Rect2(p.position.x, y, 60, 60), false)
+			continue
+		if pk[i].k == "stone":
+			ground.draw_texture_rect(_pr.pillar, Rect2(p.position.x - 4, p.position.y - 2, p.size.x + 8, GY - p.position.y + 8), false)
+			continue
 		ground.draw_style_box(box("#17122e", "", 12, 0, 8), Rect2(p.position + Vector2(-4, 0), p.size + Vector2(8, 12)))
 		ground.draw_texture_rect_region(_gnd, Rect2(p.position.x, p.position.y - 14, p.size.x, 44), Rect2(int(p.position.x) % 400, 0, p.size.x * 2, 88))
-	if not war and stage != 3 and region != "fortress":
+	if not war and not journey:
 		var fxp := length + 10
 		ground.draw_line(Vector2(fxp, GY), Vector2(fxp, GY - 190), Color("#17122e"), 13)
 		ground.draw_line(Vector2(fxp, GY), Vector2(fxp, GY - 188), Color("#e8ddff"), 7)
 		ground.draw_colored_polygon(PackedVector2Array([Vector2(fxp + 4, GY - 190), Vector2(fxp + 96, GY - 160), Vector2(fxp + 4, GY - 128)]), Color("#ffc02e"))
 		ground.draw_circle(Vector2(fxp, GY - 194), 9, Color("#ff5fa8"))
 
+## A rock hall behind the road: dark walls, a jagged ceiling and torches.
+func _draw_cave(c: Array) -> void:
+	var w: float = c[1] - c[0]
+	ground.draw_rect(Rect2(c[0], -400, w, GY + 402), Color("#17121f"))
+	for r in 3:
+		ground.draw_texture_rect_region(_gnd, Rect2(c[0], -320 + r * 240, w, 240), Rect2(r * 170, 170, w * 1.6, 384), Color(0.42, 0.38, 0.5))
+	for i in int(w / 74) + 1:
+		var h := 70.0 + fmod(i * 47.0, 62.0)
+		ground.draw_texture_rect(_pr.stal, Rect2(c[0] - 10 + i * 74, -30, 84, h + 60), false, Color(0.72, 0.68, 0.8))
+	for x in [c[0] - 30, c[1] - 40]: ground.draw_texture_rect(_pr.pillar, Rect2(x, -60, 74, GY + 64), false, Color(0.8, 0.78, 0.86))
+
+func _draw_dyn() -> void:
+	var D := dyn
+	for c in caves:
+		for i in int((c[1] - c[0]) / 240):
+			var at := Vector2(c[0] + 130 + i * 240, GY - 190)
+			if absf(at.x - cam - 640) > 900: continue
+			var k := 1.0 + sin(clock * 9 + i * 2) * 0.08
+			D.draw_texture_rect(_glow, Rect2(at - Vector2(230, 230) * k, Vector2(460, 460) * k), false, Color(1, 0.6, 0.25, 0.55))
+			D.draw_texture_rect(_pr.torch, Rect2(at.x - 14, at.y - 26, 28, 64), false)
+			_fire(D, at + Vector2(0, -2), 15 * k, 34 * k)
+	for g in gates:
+		if absf(g.x0 + 450 - cam - 640) > 1500: continue
+		D.draw_texture_rect(_pr.crate, Rect2(g.x0 + 95, GY - 282, 240, 104), false, Color(1.05, 1, 0.95))
+		for x in [115, 315]: D.draw_line(Vector2(g.x0 + x, GY - 180), Vector2(g.x0 + x, GY), Color("#5a3a20"), 10)
+		var f := get_theme_default_font()
+		D.draw_multiline_string(f, Vector2(g.x0 + 105, GY - 236), g.clue, HORIZONTAL_ALIGNMENT_CENTER, 220, 24, 2, Color("#fff3d0"))
+		D.draw_string(f, Vector2(g.x0 + 105, GY - 258), "أي باب؟", HORIZONTAL_ALIGNMENT_CENTER, 220, 15, Color("#ffd77a"))
+		for i in 3:
+			var x: float = g.doors[i]
+			D.draw_texture_rect(_pr.portal, Rect2(x - 58, GY - 150, 116, 152), false)
+			for q in 3: D.draw_arc(Vector2(x, GY - 62), 14 + q * 9, clock * (2.0 + q) + q, clock * (2.0 + q) + q + 4.2, 20, Color(0.7, 0.5 + q * 0.15, 1, 0.75), 4, true)
+			D.draw_circle(Vector2(x, GY - 172), 23, Color("#17122e"))
+			D.draw_circle(Vector2(x, GY - 172), 20, Color("#6a35d0"))
+			D.draw_texture_rect(_pr[g.signs[i]], Rect2(x - 13, GY - 185, 26, 26), false, Color("#ffe27a"))
+		var up: float = 0.0 if not g.open else 330.0
+		for y in 3: D.draw_texture_rect(_pr.pillar, Rect2(g.wall - 34, GY - 130 * (y + 1) - up, 68, 132), false)
+	if journey:
+		for y in 3: D.draw_texture_rect(_pr.pillar, Rect2(lo - 34, GY - 130 * (y + 1) - (0.0 if _met else 330.0), 68, 132), false)
+	for i in plats.size():
+		if not pk[i].k in ["move", "crumble"]: continue
+		var r: Rect2 = plats[i]
+		var sh := Vector2(randf_range(-2, 2), 0) if pk[i].t > 0 else Vector2.ZERO
+		D.draw_style_box(box("#17122e", "", 10, 0, 6), Rect2(r.position + sh + Vector2(-3, -3), r.size + Vector2(6, 14)))
+		D.draw_texture_rect_region(_pr.pillar if pk[i].k == "crumble" else _pr.crate, Rect2(r.position + sh, r.size + Vector2(0, 8)), Rect2(30, 190, 220, 60) if pk[i].k == "crumble" else Rect2(20, 60, 200, 50))
+	for t in traps:
+		if absf(t.x - cam - 640) > 860: continue
+		match t.k:
+			"spikes": D.draw_texture_rect(_pr.spikes, Rect2(t.x - 50, GY - 34, 100, 42), false)
+			"saw":
+				D.draw_line(Vector2(t.a - 30, GY - 1), Vector2(t.b + 30, GY - 1), Color("#2a2433"), 7)
+				D.draw_set_transform(Vector2(t.x, GY - 28), clock * 9 * signf(t.v))
+				D.draw_texture_rect(_pr.saw, Rect2(-42, -42, 84, 84), false)
+				D.draw_set_transform(Vector2.ZERO)
+			"rock", "stal":
+				if t.st == 1:
+					D.draw_set_transform(Vector2(t.x, GY), 0, Vector2(1, 0.22))
+					D.draw_circle(Vector2.ZERO, 44, Color(1, 0.2, 0.1, 0.35 + 0.25 * sin(clock * 24)))
+					D.draw_set_transform(Vector2.ZERO)
+					for i in 4: D.draw_circle(Vector2(t.x + sin(i * 9.0) * 24, fmod(clock * 420 + i * 90, 380)), 3.5, Color("#c8b8a4"))
+				elif t.st == 2 or (t.st == 3 and t.k == "rock" and t.t > 1.9):
+					D.draw_set_transform(Vector2(t.x, minf(t.y, GY - 34)), t.y * 0.01 if t.k == "rock" else 0.0)
+					D.draw_texture_rect(_pr.boulder if t.k == "rock" else _pr.stal, Rect2(-37, -37, 74, 74) if t.k == "rock" else Rect2(-24, -60, 48, 96), false)
+					D.draw_set_transform(Vector2.ZERO)
+			"vent":
+				D.draw_texture_rect(_pr.vent, Rect2(t.x - 38, GY - 20, 76, 26), false)
+				if flame_on(t):
+					D.draw_texture_rect(_glow, Rect2(t.x - 190, GY - 270, 380, 380), false, Color(1, 0.45, 0.12, 0.6))
+					_fire(D, Vector2(t.x, GY - 12), 34, 175)
+				elif flame_left(t) < 0.5: _fire(D, Vector2(t.x, GY - 14), 14, 30)
+			"spring": D.draw_texture_rect(_pr.spring, Rect2(t.x - 36, GY - 34 - t.t * 18, 72, 38 + t.t * 18), false)
+			"chest":
+				D.draw_texture_rect(_pr.chest, Rect2(t.x - 36, t.y - 56, 72, 58), false, Color(0.5, 0.5, 0.55) if t.open else Color.WHITE)
+				if not t.open: D.draw_texture_rect(_glow, Rect2(t.x - 85, t.y - 115, 170, 170), false, Color(1, 0.85, 0.3, 0.45 + 0.15 * sin(clock * 4)))
+
+func _fire(n: Node2D, at: Vector2, w: float, h: float) -> void:
+	for q in 3:
+		var pts := PackedVector2Array()
+		var k := 1.0 - q * 0.28
+		var top := h * k * (0.86 + 0.14 * sin(clock * 17 + at.x + q))
+		for i in 13:            # up the left side, over the tip and down the right side
+			var u := i / 12.0
+			var y := 1.0 - absf(u * 2 - 1)
+			var side := -1.0 if u < 0.5 else 1.0
+			var wide := w * k * pow(1.0 - y, 0.62) * (0.8 + 0.9 * y * (1.0 - y)) if i != 6 else 0.0
+			pts.append(at + Vector2(side * wide + sin(clock * 13 + y * 5 + q) * w * 0.14 * y, -top * y))
+		n.draw_colored_polygon(pts, [Color(1, 0.35, 0.08, 0.8), Color(1, 0.68, 0.15, 0.9), Color(1, 0.96, 0.7, 0.95)][q])
+
 func _draw_fx() -> void:
+	var mt: Array = MOTE[region]
+	for i in 26:
+		var mx := fposmod(i * 173.0 + sin(clock * 0.6 + i) * 40 - cam * 0.3 + clock * (14 + i % 5 * 5), 1500.0) - 110 + cam
+		var my := fposmod(i * 97.0 + clock * (22 + i % 4 * 9) * mt[1], 420.0)
+		fx.draw_circle(Vector2(mx, my), 1.6 + i % 3, Color(Color(mt[0]), 0.35 + 0.3 * sin(clock * 2 + i)))
 	for c in coins:
 		if absf(c.x - cam - 640) > 760: continue
 		var k := absf(cos(clock * 3.2 + c.x * 0.02))
@@ -1091,6 +1558,17 @@ func _draw_fx() -> void:
 				fx.draw_line(s.p - u * 40, s.p, Color("#ffe27a"), 3)
 				var o := u.orthogonal()
 				fx.draw_colored_polygon(PackedVector2Array([s.p + u * 14, s.p - u * 3 + o * 8, s.p - u * 3 - o * 8]), Color.WHITE)
+			"flame":
+				var q: float = clampf(1.0 - s.life / 0.42, 0, 1)
+				fx.draw_circle(s.p, 9 + q * 22, Color(1, 0.75 - q * 0.5, 0.2, 0.55 - q * 0.4))
+				fx.draw_circle(s.p, 5 + q * 9, Color(1, 0.95, 0.6, 0.7 - q * 0.6))
+			"grenade":
+				fx.draw_circle(s.p, 11, Color("#17122e"))
+				fx.draw_circle(s.p, 9, Color("#5d7a3c"))
+				fx.draw_circle(s.p + Vector2(-3, -3), 3, Color("#d8f0a0"))
+			"plasma":
+				for i in 4: fx.draw_circle(s.p - u * i * 12, 17 - i * 3, Color(1, 0.3, 0.88, 0.5 - i * 0.1))
+				fx.draw_circle(s.p, 9, Color("#ffe0fb"))
 			"orb":
 				for i in 4: fx.draw_circle(s.p - Vector2(f * i * 13, sin(clock * 20 + i) * 4), 15 - i * 3, Color(0.72, 0.45, 1, 0.7 - i * 0.15))
 				fx.draw_circle(s.p, 8, Color.WHITE)
@@ -1103,7 +1581,7 @@ func _draw_fx() -> void:
 		var pts := PackedVector2Array()
 		for i in 15:
 			var q := a - i * 0.13
-			pts.append(pos + Vector2(0, -62) + Vector2(cos(q) * pl.face, sin(q)) * (W.reach * 0.86))
+			pts.append(pos + Vector2(0, -74) + Vector2(cos(q) * pl.face, sin(q)) * (W.reach * 0.86))
 		for i in 14:
 			fx.draw_line(pts[i], pts[i + 1], Color(col, pl.atk * (1 - i / 14.0) * 0.75), 24 - i * 1.5)
 			fx.draw_line(pts[i], pts[i + 1], Color(1, 1, 1, pl.atk * (1 - i / 14.0)), 7 - i * 0.45)

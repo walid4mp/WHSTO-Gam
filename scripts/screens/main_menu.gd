@@ -12,7 +12,7 @@ func build() -> void:
 	add_to(hit, Rect2(0, 0, 330, 70), top)
 	hit.pressed.connect(func(): Snd.sfx("click"); Nav.go("profile"))
 	coin_box()
-	icon_btn(root, Vector2(190, 12), "settings", "navy", Nav.go.bind("settings"), 48)
+	icon_btn(root, Vector2(316, 11), "settings", "navy", Nav.go.bind("settings"), 48)
 	img(root, Rect2(520, 4, 250, 130), "art/logo.png")
 	var items := [["المهام والفعاليات", "calendar-days", "events", "purple"], ["الأصدقاء", "users", "friends", "blue"], ["الحقيبة", "backpack", "inventory", "green"], ["المتجر", "store", "store", "red"], ["الألعاب المصغرة", "gamepad-2", "minigames", "pink"]]
 	for i in items.size():
@@ -22,7 +22,15 @@ func build() -> void:
 			badge_dot(b, Vector2(-8, -8), Game.s.requests.size())
 	btn(root, Rect2(24, 464, 330, 88), "العب الآن", "gold", Nav.go.bind("world_map"), "map", 36)
 	btn(root, Rect2(24, 366, 330, 86), "حرب الوحوش", "red", Nav.go.bind("world_map", {"tab": 1}), "swords", 34)
-	btn(root, Rect2(24, 292, 330, 62), "العب مع الأصدقاء", "blue", Nav.go.bind("lobby"), "users", 24)
+	btn(root, Rect2(192, 292, 162, 62), "لعب عشوائي", "purple", Nav.go.bind("random"), "", 21)
+	btn(root, Rect2(24, 292, 162, 62), "مع الأصدقاء", "blue", Nav.go.bind("lobby"), "", 21)
+	var quick := [["ferris-wheel", "الحظ", "wheel", "red"], ["list-checks", "المهام", "missions", "gold"], ["gem", "الجواهر", "gems", "blue"], ["radio-tower", "صوت", "room", "green"]]
+	for i in 4:
+		var q: Array = quick[i]
+		var qb := icon_btn(root, Vector2(290 - i * 88, 62), q[0], q[3], Nav.go.bind(q[2]), 54)
+		label(root, Rect2(277 - i * 88, 114, 80, 26), q[1], 16)
+		if q[2] == "missions" and Game.ready_count() > 0: badge_dot(qb, Vector2(-6, -6), Game.ready_count())
+		if q[2] == "wheel" and Game.free_spin(): badge_dot(qb, Vector2(-6, -6), 1)
 	btn(root, Rect2(24, 218, 330, 62), "العالم الاجتماعي", "green", Nav.go.bind("place", {"id": "plaza"}), "tent", 24)
 	btn(root, Rect2(24, 144, 330, 62), "القلوب والمواعيد", "pink", Nav.go.bind("love"), "heart", 24)
 	foot(img(root, Rect2(390, 142, 400, 460), "art/hero_full.png"))

@@ -5,11 +5,13 @@ var _music := AudioStreamPlayer.new()
 var _pool: Array[AudioStreamPlayer] = []
 var _cache := {}
 var _now := ""
+var _amb := AudioStreamPlayer.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_music)
-	for i in 8:
+	add_child(_amb)
+	for i in 16:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
@@ -38,8 +40,20 @@ func music(n: String) -> void:
 	apply_volume()
 	_music.play()
 
+## Quiet looping nature sound under the music, or none.
+func ambient(n: String) -> void:
+	if n == "":
+		_amb.stop()
+		return
+	var st: AudioStreamOggVorbis = load("res://assets/audio/amb_%s.ogg" % n)
+	st.loop = true
+	_amb.stream = st
+	apply_volume()
+	_amb.play()
+
 func apply_volume() -> void:
 	_music.volume_db = linear_to_db(maxf(0.0001, Game.s.settings.music * 0.55))
+	_amb.volume_db = linear_to_db(maxf(0.0001, Game.s.settings.sfx * 0.4))
 
 ## Pauses the music while the microphone is recording.
 func duck(on: bool) -> void:

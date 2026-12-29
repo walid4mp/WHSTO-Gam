@@ -2,14 +2,14 @@ extends Screen
 
 var _tab := 0
 var _sel := ""
-const CATS := [["weapon", "أسلحة"], ["outfit", "سكنات"], ["hat", "إضافات"], ["dance", "رقصات"], ["gift", "هدايا"], ["use", "جرعات"]]
+const CATS := [["weapon", "أسلحة"], ["outfit", "سكنات"], ["hat", "إضافات"], ["dance", "رقصات"], ["duo", "ثنائية"], ["gift", "هدايا"], ["use", "جرعات"]]
 
 func build() -> void:
 	bg("castle", 0.4)
 	header("الحقيبة")
 	tabs(CATS.map(func(c): return c[1]), _tab, Rect2(330, 74, 920, 48), func(i): _tab = i; _sel = ""; rebuild())
 	var cat: String = CATS[_tab][0]
-	var ids: Array = Game.weapons() if cat == "weapon" else Game.ITEMS.keys().filter(func(id): return Game.ITEMS[id].cat == cat and Game.count(id) > 0)
+	var ids: Array = Game.weapons() if cat == "weapon" else Game.ITEMS.keys().filter(func(id): return (Game.ITEMS[id].cat == cat or (cat == "duo" and Game.ITEMS[id].cat == "love" and Game.romance_on())) and Game.count(id) > 0)
 	var now: String = Game.weapon() if cat == "weapon" else str(Game.s.get(cat, "")) if cat in ["outfit", "hat"] else ""
 	if _sel == "" and not ids.is_empty():
 		_sel = now if ids.has(now) else ids[0]
@@ -57,6 +57,9 @@ func build() -> void:
 			a.weapon = ""
 			a.anim = _sel
 			label(d, Rect2(10, 330, 276, 60), "تظهر في الحركات التعبيرية", 18, "#cdd6ff")
+		"duo":
+			label(d, Rect2(10, 260, 276, 60), "ارقصها مع صديق في الساحات" if it.cat == "duo" else "ارقصها مع شريكك في الموعد", 17, "#cdd6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
+			btn(d, Rect2(38, 330, 220, 66), "إلى الساحة", "pink", Nav.go.bind("place", {"id": "party"}), "party-popper", 22)
 		"gift":
 			btn(d, Rect2(38, 330, 220, 66), "إهداء صديق", "pink", Nav.go.bind("friends"), "gift", 23)
 		"use":

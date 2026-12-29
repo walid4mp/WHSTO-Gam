@@ -17,6 +17,11 @@ var emo: Control
 var _emo_t := 0.0
 var _ev := 6.0
 var gy := 512.0
+var mic_b: Button
+var stop_b: Button
+var duo := {}             # {n, kind, t, c}
+var _spoke := 0.0
+var _quiet := 0.0
 
 func build() -> void:
 	npc.clear()
@@ -24,6 +29,7 @@ func build() -> void:
 	id = Nav.args.get("id", "plaza")
 	Snd.music("party" if id in ["party", "arcade"] else "menu")
 	bg("night" if id == "house" else id)
+	show_gems = false
 	header(P[id])
 	top = Control.new(); top.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(top)
@@ -54,10 +60,12 @@ func build() -> void:
 	emo = Control.new(); emo.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(emo)
 	var em := [["wave", "hand"], ["laugh", "smile"], ["dance", "music"], ["heart", "heart"], ["thumb", "check"]]
-	if Game.count("d_wave") > 0: em.append(["d_wave", "waves"])
-	if Game.count("d_robot") > 0: em.append(["d_robot", "zap"])
 	for i in em.size():
 		icon_btn(emo, Vector2(1212 - (i % 4) * 62, 506 - (i / 4) * 62), em[i][1], ["purple", "pink", "blue", "red"][i % 4], _emote.bind(em[i][0]), 54)
+	icon_btn(emo, Vector2(1088, 444), "party-popper", "gold", _my_dances, 54)
+	mic_b = icon_btn(emo, Vector2(1150, 444), "mic", "navy", _mic, 54)
+	stop_b = btn(emo, Rect2(520, 500, 240, 58), "إنهاء الرقصة", "red", _stop_duo, "x", 21)
+	stop_b.visible = false
 	acts = Control.new(); acts.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(acts)
 
@@ -73,7 +81,88 @@ func _pavement() -> void:
 			g.draw_line(Vector2(-600, y), Vector2(1900, y), Color(c[1]), 4)
 			for i in 26: g.draw_line(Vector2(-560 + i * 96 + (r % 2) * 48, y), Vector2(-564 + i * 96 + (r % 2) * 48, y + 34), Color(c[1]), 4))
 
+func _exit_tree() -> void:
+	Mic.stop()
+
+## In-game characters react when the player speaks; they hear the voice, not the words.
+func _mic() -> void:
+	if Mic.on: Mic.stop()
+	elif Mic.ask():
+		Mic.start()
+		toast("تكلم أو غنِّ وسيتفاعل من حولك", "mic")
+	else: toast("اسمح باستخدام المايك ثم اضغط الزر مجدداً", "mic")
+	_btn_style(mic_b, "green" if Mic.on else "navy", 27)
+
+func _listen(d: float) -> void:
+	me.talk = Mic.level if Mic.on else 0.0
+	if not Mic.on: return
+	if Mic.level > 0.16:
+		_spoke += d
+		_quiet = 0.0
+	elif _spoke > 0:
+		_quiet += d
+		if _quiet > 0.6:
+			if _spoke > 0.35 and not npc.is_empty():
+				var n: Dictionary = npc[0]
+				for q in npc:
+					if absf(q.a.position.x - x) < absf(n.a.position.x - x): n = q
+				n.a.face = 1 if x > n.a.position.x else -1
+				n.a.anim = "dance" if _spoke > 2.5 else ["cheer", "wave", "laugh"].pick_random()
+				n.busy = 2.4
+				say(root, n.a.position + Vector2(0, -175), (["صوتك جميل! نرقص؟", "غنِّ أكثر!"] if _spoke > 2.5 else ["سمعتك!", "أهلاً! صوتك واضح", "هههه أعجبني صوتك"]).pick_random())
+				Snd.sfx("chat")
+			_spoke = 0.0
+
+func _my_dances() -> void:
+	pick("رقصاتي", Game.owned("dance").map(func(k): return [Game.ITEMS[k].name, Game.ITEMS[k].icon, Game.ITEMS[k].col, _emote.bind(k)]), ["المتجر", Nav.go.bind("store", {"tab": 3})])
+
+func _pick_duo(i: int) -> void:
+	var k: String = npc[i].id
+	var all := Game.owned("duo")
+	if Game.romance_on() and Game.s.love.partner == k: all += Game.owned("love")
+	pick("ارقص مع %s" % npc_name(k), all.map(func(q): return [Game.ITEMS[q].name, Game.ITEMS[q].icon, Game.ITEMS[q].col, _ask_duo.bind(i, q)]), ["المتجر", Nav.go.bind("store", {"tab": 4})])
+
+## The other side decides. A no is normal and has no price.
+func _ask_duo(i: int, kind: String) -> void:
+	var n: Dictionary = npc[i]
+	n.busy = 1.6
+	say(root, me.position + Vector2(0, -185), "%s؟" % Game.ITEMS[kind].name, 1.0)
+	await get_tree().create_timer(1.0).timeout
+	if not is_inside_tree() or not duo.is_empty(): return
+	if randf() < (0.12 if Game.bond(n.id) >= 30 else 0.3):
+		n.a.anim = "wave"
+		n.busy = 2.0
+		say(root, n.a.position + Vector2(0, -175), ["ليس الآن، ربما لاحقاً", "أنا متعب قليلاً، شكراً لسؤالك"].pick_random())
+		return
+	say(root, n.a.position + Vector2(0, -175), "هيا بنا!", 1.0)
+	duo = {"n": n, "kind": kind, "t": 0.0, "c": Vector2(clampf((x + n.a.position.x) / 2, 230, 1050), gy)}
+	stop_b.visible = true
+	Snd.music("waltz" if Duo.is_love(kind) else "party")
+	Snd.sfx("heart" if Duo.is_love(kind) else "win", 1.2)
+	Game.s.stats.emotes += 1
+
+func _stop_duo() -> void:
+	if duo.is_empty(): return
+	duo.n.busy = 0.5
+	duo.n.to = duo.n.a.position.x
+	x = me.position.x
+	duo = {}
+	stop_b.visible = false
+	Snd.music("party" if id in ["party", "arcade"] else "menu")
+
+func _dance(d: float) -> void:
+	var was: float = duo.t
+	duo.t += d
+	duo.n.busy = 1.0
+	Duo.pose(me, duo.n.a, duo.kind, duo.c, 1.18, duo.t)
+	x = me.position.x
+	if Duo.is_love(duo.kind) and int(was * 1.4) != int(duo.t * 1.4): burst(duo.c + Vector2(randf_range(-50, 50), -170), ["#ff5fa8", "#ffb3d6", "#ffffff"], 5)
+	if duo.kind == "l_kiss" and fmod(was, TAU / 1.5) < 1.05 and fmod(duo.t, TAU / 1.5) >= 1.05: Snd.sfx("kiss")
+	if duo.kind == "x_five" and sin(was * 4.0) < 0.95 and sin(duo.t * 4.0) >= 0.95: Snd.sfx("hit", 1.9)
+	if duo.t > 14 or pad.dir != 0: _stop_duo()
+
 func _emote(k: String) -> void:
+	_stop_duo()
 	me.anim = k
 	_emo_t = 2.6
 	Game.task("emote")
@@ -87,6 +176,11 @@ func _emote(k: String) -> void:
 
 func _process(d: float) -> void:
 	if me == null: return
+	_listen(d)
+	acts.visible = duo.is_empty()
+	if not duo.is_empty():
+		_dance(d)
+		if not duo.is_empty(): return
 	_emo_t -= d
 	x = clampf(x + pad.dir * 270 * d, 40, 1240)
 	me.position.x = x
@@ -137,6 +231,7 @@ func _near_ui() -> void:
 	label(acts, Rect2(-150, 212, 300, 34), npc_name(k), 22, "#ffd77a")
 	btn(acts, Rect2(76, 250, 130, 48), "تحدث", "blue", _talk.bind(k), "message-circle", 19)
 	btn(acts, Rect2(-65, 250, 134, 48), "مقلب", "gold", _prank.bind(near), "cake-slice", 19)
+	if Game.is_friend(k): btn(acts, Rect2(-110, 156, 220, 50), "رقصة ثنائية", "pink", _pick_duo.bind(near), "hand-heart", 20)
 	if Game.is_friend(k): btn(acts, Rect2(-206, 250, 134, 48), "الأصدقاء", "green", Nav.go.bind("friends"), "users", 17)
 	else: btn(acts, Rect2(-206, 250, 134, 48), "إضافة", "green", func(): Game.add_friend(k); Snd.sfx("heart"); say(root, npc[near].a.position + Vector2(0, -165), "أهلاً بك صديقاً!"); _near_ui(), "user-plus", 19)
 

@@ -52,10 +52,10 @@ func _region(g: Dictionary, open: bool, total: int) -> void:
 		toast("أكمل %d مراحل لفتح %s" % [g.need, g.name], "lock")
 		return
 	if _tab == 1:
-		dialog("حرب: %s" % g.name, "موجات لا تنتهي من الوحوش، وزعيم كل 5 موجات. كم موجة ستصمد؟\nأفضل نتيجة: الموجة %d" % int(Game.s.score.get("war", 0)), [["رجوع", "navy", Callable()], ["إلى الحرب!", "red", func(): Nav.go("adventure", {"region": g.id, "war": true})]])
+		dialog("حرب: %s" % g.name, "الموجات: وحوش بلا نهاية وزعيم كل 5 موجات (أفضل نتيجة %d).\nطريق الوحش: طرقات وعرة وكهوف ومتاهة وفخاخ حتى تصل إلى %s." % [int(Game.s.score.get("war", 0)), g.bn], [["رجوع", "navy", Callable()], ["الموجات", "red", func(): Nav.go("adventure", {"region": g.id, "war": true})], ["طريق الوحش", "gold", func(): Nav.go("adventure", {"region": g.id, "stage": 1 if g.id == "fortress" else 3, "raid": true})]])
 		return
 	if total == 1:
-		dialog(g.name, "%s ينتظرك. اقفز فوق موجات الأرض وابتعد عن المناطق الحمراء." % g.bn, [["رجوع", "navy", Callable()], ["واجه الزعيم", "gold", func(): Nav.go("adventure", {"region": g.id, "stage": 1})]])
+		dialog(g.name, "%s ينتظرك في نهاية الطريق. تجاوز الفخاخ والمتاهة أولاً." % g.bn, [["رجوع", "navy", Callable()], ["واجه الزعيم", "gold", func(): Nav.go("adventure", {"region": g.id, "stage": 1})]])
 		return
 	var acts := []
 	for s in [1, 2, 3]:
@@ -64,7 +64,7 @@ func _region(g: Dictionary, open: bool, total: int) -> void:
 			if ok: Nav.go("adventure", {"region": g.id, "stage": s})
 			else: toast("أكمل المرحلة السابقة أولاً", "lock")])
 	acts.append(["رجوع", "navy", Callable()])
-	dialog(g.name, "مرحلتان ثم مواجهة %s." % g.bn, acts)
+	dialog(g.name, "مرحلتان ثم طريق طويل إلى %s." % g.bn, acts)
 
 class Mob extends Node2D:
 	var tex: Texture2D
