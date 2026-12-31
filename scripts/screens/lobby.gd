@@ -33,7 +33,7 @@ func build() -> void:
 	if Game.s.friends.is_empty():
 		label(q, Rect2(20, 120, 370, 90), "لا أصدقاء بعد.\nاقبل طلب صداقة أو تعرّف على أحد في الساحة.", 19, "#cdd6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
 		btn(q, Rect2(95, 230, 220, 54), "الأصدقاء", "blue", Nav.go.bind("friends"), "users", 22)
-	label(root, Rect2(470, 396, 640, 60), "الرفاق شخصيات داخل اللعبة يقاتلون معك.\nللعب والكلام مع أشخاص حقيقيين قربك افتح غرفة الواي فاي.", 17, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
+	label(root, Rect2(470, 396, 640, 60), "الرفاق شخصيات داخل اللعبة يقاتلون معك.\nللعب والكلام مع أشخاص حقيقيين افتح غرفة خاصة.", 17, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
 	btn(root, Rect2(700, 470, 400, 78), "انطلق للمغامرة", "gold", Nav.go.bind("world_map"), "swords", 32)
 	btn(root, Rect2(470, 476, 210, 66), "مع أصدقائك", "green", Nav.go.bind("room"), "radio-tower", 19)
 

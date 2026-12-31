@@ -18,7 +18,7 @@ const me = n => ({ name: n, cls: 'mage', outfit: 'o_blue', hat: 'h_none', rate: 
   a.send(JSON.stringify({ t: 'report', to: 3, why: 'abuse' })); a.send(JSON.stringify({ t: 'report', to: 3, why: 'abuse' })); await nap(100); assert.equal(kid.code, undefined); b.send(JSON.stringify({ t: 'report', to: 3, why: 'abuse' })); await nap(150); assert.equal(kid.code, 4000);
   assert.equal((await open({ t: 'join', code, me: me('C') }, '1.1.1.3')).got[0].why, 'banned'); assert.equal((log.match(/"report"/g) || []).length, 2);
   for (let i = 0; i < 4; i++) await open({ t: 'join', code, me: me('F') }, '3.3.3.' + i); assert.equal((await open({ t: 'join', code, me: me('G') }, '3.3.3.9')).got[0].why, 'full');
-  a.send(JSON.stringify({ t: 's', x: 'NaN', f: 1 })); b.close(); await nap(100); assert(a.got.some(m => m.t === 'gone' && m.id === 2));
+  a.send(JSON.stringify({ t: 's', x: 'NaN', f: 1 })); b.send('{"t":"bye"}'); await nap(100); assert(a.got.some(m => m.t === 'gone' && m.id === 2));
   for (let i = 0; i < 200; i++) a.send('{}'); await nap(200); assert.equal(a.code, 4002);
   console.log('SERVER OK'); srv.kill(); process.exit(0);
 })().catch(e => { console.error('SERVER FAIL', e, log); srv.kill(); process.exit(1); });

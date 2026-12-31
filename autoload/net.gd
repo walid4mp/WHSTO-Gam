@@ -149,7 +149,10 @@ func leave(why := "") -> void:
 	code = ""
 	_want = {}
 	_blocked.clear()
-	if _ws: _ws.close()
+	if _ws:
+		_tell({"t": "bye"})
+		_ws.poll()
+		_ws.close()
 	_ws = null
 	active = false
 	hosting = false

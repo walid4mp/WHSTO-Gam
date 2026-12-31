@@ -84,6 +84,7 @@ wss.on('connection', (s, q) => {
     }
     const to = s.room.get(m.to);
     switch (m.t) {
+      case 'bye': leave(s); s.close(); break;      // the proxy in front reports a closed socket seconds late
       case 's': { const x = Number(m.x); if (Number.isFinite(x)) { const t = JSON.stringify({ t: 's', id: s.id, x: Math.round(x), f: m.f > 0 ? 1 : -1, a: str(m.a, 24) }); for (const o of others(s)) send(o, t); } break; }
       case 'ask': if (to && to !== s) send(to, { t: 'ask', id: s.id, k: str(m.k, 24) }); break;
       case 'ans': if (to && to !== s) send(to, { t: 'ans', id: s.id, k: str(m.k, 24), y: m.y === true }); break;

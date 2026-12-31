@@ -16,11 +16,16 @@ cp android_src/WhstoAds.java android/build/src/com/whsto/ads/
 python3 - "${APP:-$TEST_APP}" <<'P'
 import sys, re
 p = 'android/build/AndroidManifest.xml'; t = open(p).read()
+t = t.replace('<application', '<application\n        android:enableOnBackInvokedCallback="false"', 1)   # Android 16 would swallow the back button
 m = f'''        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{sys.argv[1]}" />
         <meta-data android:name="org.godotengine.plugin.v2.WhstoAds" android:value="com.whsto.ads.WhstoAds" />
 '''
 assert t.count('</application>') == 1
 open(p, 'w').write(t.replace('</application>', m + '    </application>'))
+p = 'android/build/config.gradle'; t = open(p).read()
+n = re.sub(r'(compileSdk\s*: )\d+', r'\g<1>36', t); n = re.sub(r'(targetSdk\s*: )\d+', r'\g<1>36', n)
+assert n != t
+open(p, 'w').write(n)   # Google Play asks for Android 16
 p = 'android/build/build.gradle'; t = open(p).read()
 n = re.sub(r'(\ndependencies \{\n)', r'''\1    implementation "com.google.android.gms:play-services-ads:24.4.0"
     implementation "com.google.android.ump:user-messaging-platform:3.2.0"

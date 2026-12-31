@@ -27,10 +27,6 @@ func _ready() -> void:
 	for j in jobs:
 		var n: String = j[2] if j.size() > 2 else j[0]
 		if not only.is_empty() and not only.has(n): continue
-		if n == "room_in":
-			Net.active = true; Net.online = true; Net.code = "K7MTAX"
-			Net._add(2, {"name": "نجم الليل", "cls": "mage", "outfit": "o_galaxy", "hat": "h_crown"}); Net._add(3, {"name": "بطل", "cls": "archer", "outfit": "o_ninja"})
-			Net.players[3].x = 860.0; Net.players[3].anim = "dance"
 		Ads.fake = 1 if n in ["gems", "wheel", "road_win"] else -1
 		if n in ["date", "date_restaurant", "love_couple", "duo_love", "store_duo"]:
 			s.love.partner = "sara"; s.love.since = int(Time.get_unix_time_from_system()) - 86400 * 4; s.love.memories = ["بداية القصة", "موعد على الشاطئ"]
@@ -45,6 +41,12 @@ func _ready() -> void:
 		Nav.go(j[0], j[1])
 		var wait: float = {"race": 6.5, "dance": 5.0, "random": 1.6, "pie": 2.6, "boss": 2.9, "war": 8.0, "boss_dragon": 3.0, "adventure": 1.4, "adventure_ice": 1.4}.get(n, 0.9)
 		await get_tree().create_timer(wait).timeout
+		if n == "room_in":
+			Net.active = true; Net.online = true; Net.code = "K7MTAX"
+			Net._add(2, {"name": "نجم الليل", "cls": "mage", "outfit": "o_galaxy", "hat": "h_crown"}); Net._add(3, {"name": "بطل", "cls": "archer", "outfit": "o_ninja"})
+			Net.players[3].x = 860.0; Net.players[3].anim = "dance"
+			get_tree().current_scene.rebuild()
+			await get_tree().create_timer(1.0).timeout
 		if gun != "": await _fight(get_tree().current_scene)
 		if n.begins_with("skins"): _skins(int(n.right(1)) if n != "skins" else 1)
 		if n == "dances": _dances()
