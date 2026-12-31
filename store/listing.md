@@ -44,7 +44,8 @@ The adventure works offline. No e-mail or password is needed, and there are no r
 | النموذج | الإجابة |
 |---|---|
 | التصنيف | لعبة، مغامرات (Adventure) |
-| سياسة الخصوصية | https://whsto-adventure.onrender.com/privacy |
+| سياسة الخصوصية | https://whsto.com/apps/whsto-adventure/privacy/ |
+| رابط حذف الحساب والبيانات | https://whsto.com/apps/whsto-adventure/delete-account/ |
 | الوصول إلى التطبيق | كل الميزات متاحة دون تسجيل دخول |
 | الإعلانات | **لا** في هذه النسخة. غيّرها إلى **نعم** عند إضافة معرّفات AdMob |
 | الجمهور المستهدف | 13 سنة فأكثر. لا تختر الفئات الأصغر |
