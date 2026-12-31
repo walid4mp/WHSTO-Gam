@@ -1,5 +1,6 @@
 extends Node
-## Wi-Fi rooms: phones on the same network play and talk directly, without any server.
+## Rooms with real people. Wi-Fi rooms connect the phones directly. Internet rooms pass through the
+## relay in server/ and open only with a private code; voice there is for adults only.
 ## Only a nickname, the look, position, moves and live voice are shared. Voice is never stored.
 
 signal changed
@@ -10,11 +11,21 @@ signal answered(id: int, kind: String, yes: bool)
 const PORT := 47710
 const BEACON := 47711
 const MAX := 6
+const SITE := "https://whsto-adventure.onrender.com"
+const MIN_AGE := 13          # internet rooms
+const WHY := {"none": "لا توجد غرفة بهذا الرمز", "full": "الغرفة ممتلئة", "wait": "محاولات كثيرة. انتظر دقيقة", "busy": "الخادم مشغول. حاول بعد قليل", "banned": "أُوقف دخولك إلى الغرف يوماً بسبب بلاغات", "restart": "أُعيد تشغيل الخادم. ادخل من جديد"}
 var players := {}          # id -> {name, cls, outfit, hat, rate, x, face, anim, level, muted}
 var rooms := {}            # address -> {name, count, t}
 var active := false
 var hosting := false
 var _udp := PacketPeerUDP.new()
+var online := false
+var code := ""               # of the internet room, once inside
+var site := SITE             # tests use a local server
+var _ws: WebSocketPeer
+var _want := {}              # first message to the relay
+var _try := 0
+var _blocked := {}           # ids hidden in this room
 var _find := false
 var _t := 0.0
 var _out := {}             # id -> AudioStreamPlayer
@@ -26,7 +37,10 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(func(): changed.emit())
 	multiplayer.connection_failed.connect(func(): leave("تعذر الاتصال بالغرفة"))
 	multiplayer.server_disconnected.connect(func(): leave("أُغلقت الغرفة"))
-	Mic.voice.connect(func(b): if active and not players.is_empty(): _voice.rpc(b))
+	Mic.voice.connect(func(b):
+		if players.is_empty(): return
+		if not online: _voice.rpc(b)
+		elif code != "" and Game.is_adult(): _ws.send(b))
 
 func _me() -> Dictionary:
 	return {"name": Game.s.name, "cls": Game.s.cls, "outfit": Game.s.outfit, "hat": Game.s.hat, "rate": Mic.voice_rate()}
@@ -58,11 +72,85 @@ func join(ip: String) -> bool:
 	active = true
 	return true
 
+func can_online() -> bool:
+	return Game.s.birth > 0 and Game.age() >= MIN_AGE
+
+## Opens a private internet room, or enters one when a code is given.
+func go_online(c := "") -> void:
+	leave("")
+	active = true
+	online = true
+	_try += 1
+	var me := _try
+	_want = {"t": "join" if c != "" else "host", "code": c.to_upper(), "me": _me(), "adult": Game.is_adult()}
+	# The free server sleeps when nobody plays. This request wakes it, which can take a minute.
+	var ok := false
+	for i in 3:
+		var q := HTTPRequest.new()
+		q.timeout = 80
+		add_child(q)
+		if q.request(site + "/health") == OK: ok = (await q.request_completed)[1] == 200
+		q.queue_free()
+		if ok or me != _try: break
+		await get_tree().create_timer(2.0).timeout
+		if me != _try: return
+	if me != _try: return
+	if ok:
+		_ws = WebSocketPeer.new()
+		ok = _ws.connect_to_url(site.replace("http", "ws") + "/room") == OK
+	if not ok: leave("تعذر الاتصال بالخادم. تأكد من الإنترنت")
+
+func _poll() -> void:
+	_ws.poll()
+	var st := _ws.get_ready_state()
+	if st == WebSocketPeer.STATE_OPEN and not _want.is_empty():
+		_ws.send_text(JSON.stringify(_want))
+		_want = {}
+	while _ws and _ws.get_available_packet_count() > 0:
+		var b := _ws.get_packet()
+		if not _ws.was_string_packet():
+			if b.size() > 1: _on_voice(b[0], b.slice(1))
+			continue
+		var m = JSON.parse_string(b.get_string_from_utf8())
+		if m is Dictionary: _told(m)
+	if _ws and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED: leave(WHY.get(_ws.get_close_reason(), "انقطع الاتصال بالغرفة"))
+
+func _told(m: Dictionary) -> void:
+	var id := int(m.id) if m.get("id") is float else 0
+	match m.get("t", ""):
+		"in":
+			code = str(m.get("code", ""))
+			for o in m.get("others", []): _add(int(o.id), o.me)
+			changed.emit()
+		"join": if m.get("me") is Dictionary: _add(id, m.me)
+		"gone": _gone(id)
+		"s": if m.get("x") is float: _on_state(id, m.x, int(m.get("f", 1)), str(m.get("a", "")))
+		"ask": _on_ask(id, str(m.get("k", "")))
+		"ans": _on_answer(id, str(m.get("k", "")), m.get("y") == true)
+
+## Hides a player for the rest of this room. In an internet room the server is told why.
+func report(id: int, why: String) -> void:
+	if not players.has(id): return
+	if online: _tell({"t": "report", "to": id, "why": why})
+	_blocked[id] = true
+	_gone(id)
+
+func _tell(m: Dictionary) -> void:
+	if _ws and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN: _ws.send_text(JSON.stringify(m))
+
 func connected() -> bool:
+	if online: return code != ""
 	return active and multiplayer.multiplayer_peer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 func leave(why := "") -> void:
 	var was := active
+	_try += 1
+	online = false
+	code = ""
+	_want = {}
+	_blocked.clear()
+	if _ws: _ws.close()
+	_ws = null
 	active = false
 	hosting = false
 	Mic.streaming = false
@@ -71,7 +159,7 @@ func leave(why := "") -> void:
 	players.clear()
 	_udp.close()
 	if was:
-		if multiplayer.multiplayer_peer: multiplayer.multiplayer_peer.close()
+		if multiplayer.multiplayer_peer and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer: multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		if why != "": left.emit(why)
 
@@ -83,6 +171,7 @@ func search(on: bool) -> void:
 
 func _process(d: float) -> void:
 	_t += d
+	if _ws: _poll()
 	for id in players: players[id].level = maxf(0, players[id].level - d * 3)
 	if _t > 1.0:
 		_t = 0.0
@@ -117,18 +206,22 @@ func _gone(id: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _hello(m: Dictionary) -> void:
-	var id := multiplayer.get_remote_sender_id()
+	_add(multiplayer.get_remote_sender_id(), m)
+
+func _add(id: int, m: Dictionary) -> void:
 	if players.has(id) or players.size() >= MAX: return
 	var item := func(k: String, cat: String, other: String) -> String:
 		var v := str(m.get(k, ""))
 		return v if Game.ITEMS.has(v) and Game.ITEMS[v].cat == cat else other
 	players[id] = {"name": clean(m.get("name", "")), "cls": str(m.get("cls")) if Game.CLASSES.has(str(m.get("cls"))) else "warrior", "outfit": item.call("outfit", "outfit", "o_blue"), "hat": item.call("hat", "hat", "h_none"),
-		"rate": clampi(int(m.rate) if m.get("rate") is int else 16000, 8000, 24000), "x": 640.0, "face": 1, "anim": "idle", "level": 0.0, "muted": false}
+		"rate": clampi(int(m.rate) if m.get("rate") is int or m.get("rate") is float else 16000, 8000, 24000), "x": 640.0, "face": 1, "anim": "idle", "level": 0.0, "muted": false}
 	changed.emit()
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
 func _state(x: float, face: int, anim: String) -> void:
-	var id := multiplayer.get_remote_sender_id()
+	_on_state(multiplayer.get_remote_sender_id(), x, face, anim)
+
+func _on_state(id: int, x: float, face: int, anim: String) -> void:
 	if not players.has(id) or not is_finite(x): return
 	players[id].x = clampf(x, 40, 1240)
 	players[id].face = 1 if face > 0 else -1
@@ -136,11 +229,15 @@ func _state(x: float, face: int, anim: String) -> void:
 	if anim in ["idle", "run", "wave", "laugh", "dance", "cheer", "thumb"] or (Game.ITEMS.has(anim) and Game.ITEMS[anim].cat in ["dance", "duo"]): players[id].anim = anim
 
 func send_state(x: float, face: int, anim: String) -> void:
-	if connected() and not players.is_empty(): _state.rpc(x, face, anim)
+	if not connected() or players.is_empty(): return
+	if online: _tell({"t": "s", "x": roundi(x), "f": face, "a": anim})
+	else: _state.rpc(x, face, anim)
 
 @rpc("any_peer", "call_remote", "unreliable", 2)
 func _voice(b: PackedByteArray) -> void:
-	var id := multiplayer.get_remote_sender_id()
+	_on_voice(multiplayer.get_remote_sender_id(), b)
+
+func _on_voice(id: int, b: PackedByteArray) -> void:
 	if not players.has(id) or b.is_empty() or b.size() > 4000: return
 	_quota[id] = _quota.get(id, 0) + b.size()
 	var p: Dictionary = players[id]
@@ -167,17 +264,25 @@ func _voice(b: PackedByteArray) -> void:
 	p.level = maxf(p.level, minf(1, sqrt(sum / b.size()) * 4))
 
 func ask(id: int, kind: String) -> void:
-	if players.has(id): _ask.rpc_id(id, kind)
+	if not players.has(id): return
+	if online: _tell({"t": "ask", "to": id, "k": kind})
+	else: _ask.rpc_id(id, kind)
 
 func answer(id: int, kind: String, yes: bool) -> void:
-	if players.has(id): _answer.rpc_id(id, kind, yes)
+	if not players.has(id): return
+	if online: _tell({"t": "ans", "to": id, "k": kind, "y": yes})
+	else: _answer.rpc_id(id, kind, yes)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask(kind: String) -> void:
-	var id := multiplayer.get_remote_sender_id()
+	_on_ask(multiplayer.get_remote_sender_id(), kind)
+
+func _on_ask(id: int, kind: String) -> void:
 	if players.has(id) and not players[id].muted and Game.ITEMS.has(kind) and Game.ITEMS[kind].cat == "duo": asked.emit(id, kind)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _answer(kind: String, yes: bool) -> void:
-	var id := multiplayer.get_remote_sender_id()
+	_on_answer(multiplayer.get_remote_sender_id(), kind, yes)
+
+func _on_answer(id: int, kind: String, yes: bool) -> void:
 	if players.has(id) and Game.ITEMS.has(kind) and Game.ITEMS[kind].cat == "duo": answered.emit(id, kind, yes)

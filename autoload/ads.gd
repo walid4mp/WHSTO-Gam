@@ -1,6 +1,7 @@
 extends Node
 ## Optional Google ads. A reward ad starts only when the player presses its button.
 ## Without AdMob ids in ads.cfg the game uses Google's public test ads, which earn nothing.
+## The Google Play build (feature "play") never shows test ads: without ids it has no ads at all.
 
 signal changed
 signal closed(earned: bool)
@@ -14,6 +15,7 @@ const GAP := 240.0           # and never sooner than this many seconds after the
 
 var test := true
 var fake := -1               # tests: 0 closes early, 1 earns the reward
+var _c := ConfigFile.new()
 var _p = null
 var _on := false
 var _ready_r := false
@@ -23,6 +25,8 @@ var _last := -GAP
 var _retry := 0.0
 
 func _ready() -> void:
+	_c.load("res://ads.cfg")
+	test = _c.get_value("admob", "rewarded", "") == "" or _c.get_value("admob", "app_id", "") == ""
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if Engine.has_singleton("WhstoAds"):
 		_p = Engine.get_singleton("WhstoAds")
@@ -30,15 +34,15 @@ func _ready() -> void:
 		_p.connect("rewarded_closed", func(e): _ready_r = false; closed.emit(e))
 		_p.connect("full_closed", func(): closed.emit(false))
 
+func offered() -> bool:
+	return not (test and OS.has_feature("play"))
+
 ## Called from the main menu, once the age is known.
 func start() -> void:
-	if _on or _p == null or Game.s.birth <= 0: return
+	if _on or _p == null or not offered() or Game.s.birth <= 0: return
 	_on = true
-	var c := ConfigFile.new()
-	c.load("res://ads.cfg")
-	var r: String = c.get_value("admob", "rewarded", "")
-	var f: String = c.get_value("admob", "interstitial", "")
-	test = r == "" or c.get_value("admob", "app_id", "") == ""
+	var r: String = _c.get_value("admob", "rewarded", "")
+	var f: String = _c.get_value("admob", "interstitial", "")
 	_p.start(TEST_REWARDED if test else r, TEST_FULL if test else f, not Game.is_adult(), test)
 
 func _process(d: float) -> void:

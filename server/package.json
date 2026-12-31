@@ -1,0 +1,10 @@
+{
+  "name": "whsto-adventure-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Relay for private online rooms, and the privacy page",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "8.18.3" }
+}
