@@ -58,7 +58,10 @@ func build() -> void:
 			btn(p, Rect2(580, 240, 310, 62), "حذف كل بياناتي", "red", func(): dialog("حذف البيانات", "سيُحذف تقدمك وصورك وتسجيلاتك نهائياً ولا يمكن التراجع.", [["إلغاء", "green", Callable()], ["حذف نهائي", "red", func(): Game.wipe(); Nav._stack.clear(); Nav.go("splash", {}, false)]]), "trash-2", 22)
 		5:
 			img(p, Rect2(300, 10, 320, 180), "art/logo.png")
-			btn(p, Rect2(20, 16, 220, 50), "سياسة الخصوصية", "blue", func(): OS.shell_open(Net.SITE + "/privacy"), "", 18)
+			var y := 16.0
+			for x in [["سياسة الخصوصية", "privacy/", "blue"], ["الشروط والأحكام", "terms/", "blue"], ["حذف الحساب", "delete-account/", "red"]]:
+				btn(p, Rect2(20, y, 220, 50), x[0], x[2], func(): OS.shell_open(Net.WEB + x[1]), "", 18)
+				y += 60
 			label(p, Rect2(40, 200, 840, 40), "WHSTO Adventure  %s" % ProjectSettings.get_setting("application/config/version"), 24)
 			label(p, Rect2(40, 250, 840, 150), "تعمل دون إنترنت، وتحتاجه فقط غرف الأصدقاء البعيدين والإعلانات." + (" الإعلانات في هذه النسخة تجريبية من Google ولا تحقق أي دخل." if Ads.test and Ads.offered() else "") + " الشخصيات خارج الغرف شخصيات داخل اللعبة وعمرها فوق 20 سنة.\nالخط: Baloo Bhaijaan 2 (OFL). الأيقونات: Lucide (ISC). المحرك: Godot (MIT). أجسام الشخصيات: MakeHuman (CC0). الإعلانات: Google Mobile Ads.", 18, "#dbe6ff", HORIZONTAL_ALIGNMENT_CENTER, true)
 

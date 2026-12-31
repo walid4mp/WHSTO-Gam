@@ -77,7 +77,7 @@ func _menu_online() -> void:
 	for i in t.size():
 		tile(l, Rect2(526, 66 + i * 90, 54, 54), t[i][0], ["blue", "green", "red", "purple"][i])
 		rlabel(l, Rect2(20, 58 + i * 90, 492, 72), t[i][1], 18, "#ffffff", true)
-	btn(l, Rect2(170, 424, 260, 48), "سياسة الخصوصية", "navy", func(): OS.shell_open(Net.SITE + "/privacy"), "", 18)
+	btn(l, Rect2(170, 424, 260, 48), "سياسة الخصوصية", "navy", func(): OS.shell_open(Net.WEB + "privacy/"), "", 18)
 
 func _online(join: bool) -> void:
 	if not Net.can_online():

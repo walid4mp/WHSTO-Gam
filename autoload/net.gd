@@ -12,6 +12,7 @@ const PORT := 47710
 const BEACON := 47711
 const MAX := 6
 const SITE := "https://whsto-adventure.onrender.com"
+const WEB := "https://whsto.com/apps/whsto-adventure/"   # privacy, terms and deletion pages
 const MIN_AGE := 13          # internet rooms
 const WHY := {"none": "لا توجد غرفة بهذا الرمز", "full": "الغرفة ممتلئة", "wait": "محاولات كثيرة. انتظر دقيقة", "busy": "الخادم مشغول. حاول بعد قليل", "banned": "أُوقف دخولك إلى الغرف يوماً بسبب بلاغات", "restart": "أُعيد تشغيل الخادم. ادخل من جديد"}
 var players := {}          # id -> {name, cls, outfit, hat, rate, x, face, anim, level, muted}
