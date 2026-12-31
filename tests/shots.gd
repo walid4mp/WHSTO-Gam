@@ -13,7 +13,7 @@ func _ready() -> void:
 	await tree_entered
 	Game.s = Game._fresh()
 	var s := Game.s
-	s.name = "وليد"; s.birth = 1998; s.coins = 2685; s.lvl = 5; s.xp = 120
+	s.name = "نجم"; s.birth = 1998; s.coins = 2685; s.lvl = 5; s.xp = 120
 	s.friends = {"sara": 72, "khaled": 40, "zaki": 25}; s.requests = ["nini"]; s.best = "khaled"; s.party = ["sara", "khaled"]
 	s.inv.merge({"o_royal": 1, "h_crown": 1, "h_wings": 1, "d_robot": 1, "cake": 2, "o_ninja": 1, "o_galaxy": 1, "o_knight": 1, "w_rifle": 1, "w_rocket": 1, "w_fire": 1, "w_laser": 1, "w_axe": 1}); s.hat = "h_crown"
 	s.done = {"forest1": 3, "forest2": 2, "desert1": 1, "desert2": 1, "ice1": 1, "ice2": 2, "cave1": 1, "cave2": 1}
